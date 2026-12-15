@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-Claude Code configuration (global instructions, rules, skills, settings) kept in git and installed into `~/.claude` by `claude/install.sh`. `README.md` covers prerequisites, install and update.
+Claude Code configuration (global instructions, rules, skills, settings) kept in git and installed into `~/.claude` by `claude/install.sh` (Linux, macOS) or `claude/install.ps1` (Windows). The two scripts do the same thing; change both together. `README.md` covers prerequisites, install and update.
 
-There is no build or test suite. To check `install.sh` without touching the real config, install into a scratch directory:
+There is no build or test suite. To check an installer without touching the real config, install into a scratch directory:
 
 ```sh
 CLAUDE_CONFIG_DIR="$(mktemp -d)" claude/install.sh
@@ -26,7 +26,7 @@ Consequences:
 - Editing a file under `~/.claude` that is a symlink edits this repo, and vice versa. Changes to `global-CLAUDE.md`, rules and skills apply to every Claude session on the machine at once.
 - `global-CLAUDE.md` must keep that name: a file named `CLAUDE.md` here would load as this repo's own instructions.
 - `settings.json` here is only a template. Claude Code rewrites the installed copy, so the two drift; changes to the repo copy reach a machine only by hand-merging.
-- A new rule or skill is not active until `install.sh` is rerun.
+- A new rule or skill is not active until the installer is rerun.
 
 ## Rules and skills
 
