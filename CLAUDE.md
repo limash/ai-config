@@ -33,4 +33,4 @@ Consequences:
 - A rule with a `paths:` frontmatter list of globs loads only when Claude works on matching files (`julia.md`, `python.md`). A rule without frontmatter loads in every session (`context7.md`).
 - A skill is a directory with `SKILL.md`, whose frontmatter has `name` and `description`. The description decides when Claude loads the skill, so it lists the tasks and keywords it should trigger on.
 - `README.md` lists each rule and what it applies to; update it when adding, removing or rescoping one.
-- Everything here is shared across machines and accounts and loaded into Claude's context, so it follows the paths-and-privacy and concise-writing rules in `global-CLAUDE.md`.
+- Everything here is shared across machines and accounts and loaded into Claude's context, so it follows the paths-and-privacy and writing rules in `global-CLAUDE.md`.
