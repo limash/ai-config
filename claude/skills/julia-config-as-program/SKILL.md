@@ -1,0 +1,238 @@
+---
+name: julia-config-as-program
+description: "Design pattern for Julia programs where one Julia config file defines a whole run: a setup struct whose components choose behavior by their type (multiple dispatch) and hold their parameters as fields. Use when creating, extending or reviewing a Julia project with setup or config files that return a struct, Abstract*Config supertypes, or hook functions that a new type overloads; when adding a data source, model component, output or experiment variant to such a project; and when designing a new simulation or modelling package that needs swappable parts. Also use when an overloaded method is never called, when a config file fails with 'method too new', or when if/else branches on a Symbol or String choose the algorithm. Not for application settings or small scripts with a few parameters."
+---
+
+# Config as Program in Julia
+
+One Julia file defines a run. Its last expression is a setup: a struct that holds every part of the program. A generic pipeline runs any setup and knows nothing about the specific parts.
+
+A **component** is one struct that does two jobs:
+
+| In the component | Says | Example |
+|---|---|---|
+| Its type | *which* behavior, through multiple dispatch | `SteadyWind` |
+| Its fields | *with what* parameters | `speed = 5.0` |
+
+```
+setup file ── components: type + fields ──► pipeline ──► run
+   ▲                                          │ calls hooks, dispatch picks the method
+   └─ variant: base setup + a few changes     └─ passes runtime values (grid, output folder)
+```
+
+A **hook** is a function that the pipeline calls on a component. A new component type adds methods to the hooks. Nobody edits the pipeline.
+
+**Main rule:** the setup *chooses and connects* logic. The logic stays in methods that a test can call without a setup.
+
+## The pattern
+
+The package defines the roles, some components and the pipeline:
+
+```julia
+# src/Toy.jl
+module Toy
+
+export Setup, SteadyWind, EdgeDamping, SaveMean, launch, run_setup
+
+"""
+    AbstractForcing
+
+Supertype for what drives the model. A subtype holds only parameters.
+
+# Methods a subtype provides
+- `tendency(forcing, grid, step)`: the change in one step at every grid point. Required.
+- `spin_up_steps(forcing)`: steps to run before output starts. Optional, defaults to 0.
+"""
+abstract type AbstractForcing end
+function tendency end
+spin_up_steps(::AbstractForcing) = 0
+
+"""
+    AbstractOutput
+
+Supertype for what a run writes.
+
+# Methods a subtype provides
+- `write_output(output, state, step, workdir)`: write one record, if it is time to. Required.
+"""
+abstract type AbstractOutput end
+function write_output end
+
+Base.@kwdef struct SteadyWind <: AbstractForcing
+    speed::Float64
+end
+tendency(wind::SteadyWind, grid, step) = 1e-3 * wind.speed .* grid
+
+Base.@kwdef struct EdgeDamping
+    width::Int
+    rate::Float64
+end
+damp!(state, ::Nothing) = state
+function damp!(state, damping::EdgeDamping)
+    state[1:damping.width] .*= 1 - damping.rate
+    return state
+end
+
+Base.@kwdef struct SaveMean <: AbstractOutput
+    every::Int
+end
+function write_output(output::SaveMean, state, step, workdir)
+    step % output.every == 0 || return nothing
+    open(io -> println(io, step, " ", sum(state) / length(state)), joinpath(workdir, "mean.txt"), "a")
+    return nothing
+end
+
+Base.@kwdef struct Setup{F<:AbstractForcing,D,O<:Tuple}
+    cells::Int
+    steps::Int
+    forcing::F
+    damping::D    # `nothing` for no damping
+    outputs::O
+end
+
+fits(::Nothing, cells) = true
+fits(damping::EdgeDamping, cells) = damping.width <= cells
+
+function validate(setup::Setup)
+    fits(setup.damping, setup.cells) ||
+        throw(ArgumentError("$(setup.damping) does not fit in $(setup.cells) cells"))
+    return nothing
+end
+
+function run_setup(setup::Setup, workdir)
+    validate(setup)
+    grid = range(0.0, 1.0; length = setup.cells)
+    state = zeros(setup.cells)
+    for step in 1:setup.steps
+        state .+= tendency(setup.forcing, grid, step)
+        damp!(state, setup.damping)
+        step > spin_up_steps(setup.forcing) || continue
+        foreach(output -> write_output(output, state, step, workdir), setup.outputs)
+    end
+    return state
+end
+
+function record_and_run(setup, workdir)
+    open(io -> dump(io, setup; maxdepth = 20), joinpath(workdir, "setup.txt"), "w")
+    return run_setup(setup, workdir)
+end
+
+function launch(path, workdir)
+    setup = Base.include(Main, abspath(path))
+    setup isa Setup || throw(ArgumentError("the last expression of $path must be a Setup"))
+    mkpath(workdir)
+    # The file may define new types and methods, which this running function cannot see.
+    return Base.invokelatest(record_and_run, setup, workdir)
+end
+
+end # module
+```
+
+The base setup. Values that several components share are arguments, so that a variant can change them:
+
+```julia
+# setups/base.jl
+using Toy
+
+base_setup(; cells = 100) = Setup(
+    cells = cells,
+    steps = 1000,
+    forcing = SteadyWind(speed = 5.0),
+    damping = EdgeDamping(width = cells ÷ 10, rate = 0.05),  # follows `cells`
+    outputs = (SaveMean(every = 100),),
+)
+
+base_setup()
+```
+
+A variant states only its differences. It can also define a new component, here one that wraps the base component:
+
+```julia
+# setups/gusts.jl
+using Toy
+using Toy: AbstractForcing
+using Accessors: @reset
+
+include("base.jl")
+
+"The forcing `source`, multiplied by `factor` on every `period`-th step."
+Base.@kwdef struct Gusts{F<:AbstractForcing} <: AbstractForcing
+    source::F
+    factor::Float64
+    period::Int
+end
+
+function Toy.tendency(gusts::Gusts, grid, step)
+    base = Toy.tendency(gusts.source, grid, step)
+    return step % gusts.period == 0 ? gusts.factor .* base : base
+end
+Toy.spin_up_steps(gusts::Gusts) = Toy.spin_up_steps(gusts.source)
+
+setup = base_setup(cells = 200)
+@reset setup.forcing = Gusts(source = setup.forcing, factor = 3.0, period = 10)
+@reset setup.outputs = (setup.outputs..., SaveMean(every = 250))
+setup
+```
+
+`@reset` from Accessors.jl makes a changed copy of an immutable struct and gives it the old name. It also reaches nested fields: `@reset setup.forcing.source.speed = 8.0`.
+
+## Rules
+
+- **Document the hooks of each role in the supertype's docstring,** and mark each hook required or optional. This list is the contract for a new component. Declare a required hook without a default method (`function tendency end`), so that a missing one raises an error.
+- **Let dispatch choose.** No `if` on a type, `Symbol` or name string in the pipeline. A part that is switched off is `nothing`, with a `::Nothing` method that does nothing.
+- **Give no default to a setting that changes the result.** `@kwdef` without a default makes the field a required keyword. Then every setup states its choice, and a new field stops old setups with an error instead of changing them silently.
+- **Keep components as plain, immutable data.** They describe a part and do not build it. If an object needs the grid or a file, the component holds its parameters and a hook builds it: `build_damping(config, grid)`.
+- **Use a plain function in a field** when one function without parameters is enough. Use a type when the behavior has parameters or more than one hook.
+- **Wrap to extend.** To change one behavior of a component, hold it in a new type, change one hook and forward the others, as `Gusts` does. Do not copy the component.
+- **In a method, type only the argument you dispatch on.** With `work(grid, data::MyData)` and `work(grid::MyGrid, data)`, a call with both types is ambiguous. Keep one main argument for each hook.
+- **Check combinations before expensive work.** A component cannot see the others, so `validate(setup)` checks that they fit together: dates, sizes, files that must exist.
+- **A different way to run is a new setup type** with its own `run_setup` method, not a flag. Put the functions that all setups need on an `AbstractSetup` when a second type exists.
+- **Keep types for one experiment beside its setup file,** not in the package. Move them when a second experiment needs them.
+- **Write the reason for a value in a short comment beside it.**
+- **Save the setup with each run:** `dump` writes the names and values of all fields. Also save the git commit, because the setup does not hold the code of its methods.
+
+## Traps
+
+The first four cause no error when the hook is optional. The pipeline uses another method, and the result is wrong.
+
+| Mistake | What happens | Do this |
+|---|---|---|
+| `spin_up_steps(::Gusts) = 5` in a setup file | Can create a new function in `Main` that nobody calls | Write the module: `Toy.spin_up_steps(...)` |
+| A method with the wrong number or type of arguments | Never called | Check with `which`, see below |
+| A wrapper that does not forward an *optional* hook | Uses the default, not the method of the wrapped component | Forward every hook in the supertype's docstring |
+| A wrapper that changes a small hook but forwards the large function that calls it | The large function now runs on the wrapped component, so it does not see the change | Do not forward the large function |
+| Code that includes a setup file and then calls a hook in the same function | Error: "method too new" | `Base.invokelatest`, as in `launch` |
+| A `mutable` setup with type parameters, then `setup.damping = nothing` | Conversion error, because the field type is fixed | `@reset`, which builds a new struct |
+| Several setup files in one session | All share `Main`, so one file can overwrite names of another | One process for each setup |
+
+A variant that builds a new `Setup(...)` and copies the fields by hand has a similar risk: it loses each field that has a default and that it does not name. `@reset` keeps them.
+
+## Check a setup
+
+After you add a method, confirm that the pipeline finds it:
+
+```julia
+which(Toy.spin_up_steps, (typeof(setup.forcing),))  # must show your method, not ::AbstractForcing
+```
+
+Keep one test that runs every setup for a few steps, each in its own process:
+
+```julia
+# test/runtests.jl
+using Test
+
+const SETUPS = filter(endswith(".jl"), readdir(joinpath(@__DIR__, "..", "setups"); join = true))
+
+@testset "$(basename(path)) runs" for path in SETUPS
+    script = """
+        using Toy, Accessors
+        setup = include($(repr(path)))
+        mktempdir(workdir -> run_setup(@set(setup.steps = 2), workdir))
+        """
+    @test success(`$(Base.julia_cmd()) --project=$(Base.active_project()) -e $script`)
+end
+```
+
+## Existing projects
+
+Read the docstrings of the abstract types first: they list the hooks. Keep the project's names, for example accessor functions such as `grid_config(setup)` instead of direct field access. If the project has a step that runs in several stages, find the function that does the work and overload that one, not the step that only collects the components.

@@ -1,0 +1,234 @@
+---
+name: python-config-as-program
+description: "Design pattern for Python programs where one Python config file defines a whole run: which functions and classes to use (callables) and their arguments, wired together, usually with ml_collections ConfigDict. Use when creating, extending or reviewing a project with get_config() files, ConfigDict or FieldReference, or x / args_x pairs; when adding a component, an experiment or a config variant to such a project; and when designing a new experiment, training or simulation codebase that needs swappable parts. Also use when a config override has no effect, or when if/else branches on a name string choose the algorithm. Not for application settings, secrets, or small scripts with a few parameters."
+---
+
+# Config as Program
+
+One Python file defines a run. It names every part of the program (a callable) and the arguments of that part. A generic runner builds the parts and knows nothing about the specific algorithm.
+
+```
+config file ── parts: callable + arguments ──► runner ──► run
+   ▲                                             ▲
+   └─ variant: base config + a few changes       └─ runtime values (workdir, shapes)
+```
+
+**Main rule:** the config *chooses and connects* logic. It does not *contain* logic. Computation stays in normal functions that a test can call without a config.
+
+| Put it in | What |
+|---|---|
+| Config | Which parts, their arguments, how they connect, which main loop runs |
+| Modules | All computation: losses, schedules, buffers, loops |
+| Runner | Values known only at run time: shapes read from the data, open handles, parameters |
+| Command line | Config name, output folder, checkpoint to resume. Nothing that changes the algorithm |
+
+## The pattern
+
+The examples use `ml_collections`. With another library, keep the rules and check that it can share one value between fields and reject unknown field names.
+
+A **component** is one config node that holds a callable and its arguments:
+
+```python
+# components.py
+import inspect
+
+from ml_collections import ConfigDict
+
+
+def component(fn, **args) -> ConfigDict:
+    """Describe a part of the program: a callable and its arguments."""
+    return ConfigDict({"fn": fn, "args": args})
+
+
+def build(node: ConfigDict, **runtime):
+    """Call the component. `runtime` holds the values that the config cannot know."""
+    return node.fn(**node.args, **runtime)
+
+
+def check(node: ConfigDict) -> None:
+    """Raise TypeError if a component under `node` has an argument its callable rejects."""
+    if set(node) == {"fn", "args"}:
+        inspect.signature(node.fn).bind_partial(**node.args)
+    for value in node.values():
+        if isinstance(value, ConfigDict):
+            check(value)
+```
+
+The base config. Each part is defined once, then passed to the parts that use it:
+
+```python
+# configs/base.py
+from ml_collections import ConfigDict
+
+from components import component
+from parts import Checkpoint, Env, UniformBuffer, constant, train
+
+
+def get_config() -> ConfigDict:
+    config = ConfigDict()
+    config.env = component(Env, num_envs=32)
+    config.buffer = component(
+        UniformBuffer,
+        capacity=10_000,
+        rows=config.env.args.get_ref("num_envs"),  # linked: follows num_envs
+    )
+    config.learning_rate = component(constant, value=1e-4)
+    config.hooks = ConfigDict({"checkpoint": component(Checkpoint, every=1000)})
+    config.run = component(
+        train,
+        env=config.env,
+        buffer=config.buffer,
+        learning_rate=config.learning_rate,
+        hooks=config.hooks,
+        steps=5000,
+    )
+    return config.lock()
+```
+
+A variant holds only its differences, so the file shows what the experiment tests:
+
+```python
+# configs/prioritised.py
+from ml_collections import ConfigDict
+
+from components import component
+from configs import base
+from parts import PrioritisedBuffer, Validate
+
+
+def get_config() -> ConfigDict:
+    config = base.get_config()
+    config.env.args.num_envs = 64
+    config.buffer.fn = PrioritisedBuffer
+    config.buffer.args = {
+        "capacity": 10_000,
+        "rows": config.env.args.get_ref("num_envs"),
+        "exponent": 0.6,
+    }
+    with config.unlocked():  # needed only to add a field
+        config.hooks.validate = component(Validate, every=2000)
+    return config.lock()
+```
+
+The main loop is also a component. It passes runtime values at the `build` call, where a reader can see them:
+
+```python
+# parts.py (the main loop)
+def train(*, env, buffer, learning_rate, hooks, steps, workdir):
+    env = build(env)
+    buffer = build(buffer, obs_shape=env.obs_shape)
+    learning_rate = build(learning_rate)
+    hooks = [build(hook, workdir=workdir) for hook in hooks.values()]
+    state = 0.0
+    for step in range(1, steps + 1):
+        buffer.add(env.step())
+        state += learning_rate(step)
+        for hook in hooks:
+            hook(step, state)
+    return state
+```
+
+The launcher is the same for every config:
+
+```python
+# launch.py
+import importlib
+from pathlib import Path
+
+from components import build, check
+
+
+def launch(config_name: str, workdir: Path):
+    config = importlib.import_module(f"configs.{config_name}").get_config()
+    check(config)
+    workdir.mkdir(parents=True)
+    (workdir / "config.yaml").write_text(str(config))
+    return build(config.run, workdir=workdir)
+```
+
+## Rules
+
+- **Define a shared part or value once, then link it.** Pass the component node itself, or use `get_ref` for a single value. Arithmetic on a reference stays linked: `get_ref("num_envs") * 4`.
+- **Change a component through its fields** (`config.buffer.fn = ...`), not by assigning a new component to `config.buffer`. See the first trap below.
+- **When you swap a callable, replace its `args` too,** unless the new callable takes the same ones.
+- **State what each role must provide,** in a `Protocol` or in the docstring of the main loop: the runtime arguments that a part receives at `build`, the methods that the loop calls, and which of them are optional. Without this contract, the author of a new buffer must read the whole loop.
+- **Give no default to an argument that changes the result.** Make it keyword-only and required. Then every config states its choice, and the saved config shows it. A default value in a function signature does not appear in the saved config.
+- **Use `None` only for "this part is switched off".** Do not use it for a value that the runner fills in later, because such a field looks like a setting but is not one. Pass the value at `build`. If the config also sets it, Python raises an error about the duplicate argument.
+- **Wrap a part to extend it.** To change one behavior, write a class that holds the original part and forwards the rest. Do not copy the part. The section below shows how to do this without losing links.
+- **Check combinations before expensive work.** `check` looks at one part at a time. At the start of the main loop, also check that the parts fit together: sizes, dates, files that must exist.
+- **Keep parts for one experiment in a module beside its config,** not in the shared package. Move them when a second experiment needs them.
+- **Write the reason for a value in a short comment beside it.**
+- **Use named module-level functions, not lambdas or nested functions.** They can be tested, pickled (which worker processes may need) and identified in the saved config. For preset arguments, use a component.
+- **Everything that changes the result belongs in the config,** including the choice of main loop. A config that works only with a certain command-line flag is incomplete.
+- **Give long loops hooks.** A hook is a component that the loop calls at a fixed point. Without hooks, a project that needs one extra step must copy the whole loop.
+- **Separate processes:** send the component to the worker and build it there, because built objects often hold handles that cannot be sent.
+- **Save the config with each run,** plus the git commit, because the config names functions but does not hold their code. Use `str(config)`: it writes full import paths. `to_json_best_effort()` drops the module of a function.
+
+Stay with this small set of helpers. A registry of name strings, an inheritance system for configs, or a custom override language only rebuilds what Python imports and functions already do.
+
+## Wrap a part
+
+Move the old callable and arguments into an inner node, then change the fields of the shared node:
+
+```python
+inner = ConfigDict({"fn": config.buffer.fn, "args": config.buffer.args})
+config.buffer.fn = LoggedBuffer
+config.buffer.args = {"inner": inner, "every": 100}
+```
+
+`LoggedBuffer` calls `build(inner, ...)` and passes on the runtime values. Do not use `component(config.buffer.fn, **config.buffer.args)` for the inner node: `**` copies the values and breaks the links.
+
+## Traps in `ml_collections`
+
+These cause no error. The run uses the wrong value.
+
+| Code | What happens | Do this |
+|---|---|---|
+| `config.buffer = component(Other)` | Parts that already hold the old node keep it | `config.buffer.fn = Other` |
+| `config.rows = config.num_envs` | Copies the value, no link | `config.get_ref("num_envs")` |
+| Assign a number to a linked, computed field | The field no longer follows its source | Change the source |
+| `config.buffer.args = {...}` | The new node is not locked, so typos in it pass | Call `lock()` again at the end |
+| `config.buffer = None` to switch a part off | Other parts still hold the old node | Switch it off where it is used: `config.run.args.buffer = None` |
+| Loop over a `ConfigDict` | The order is alphabetical, not the order of definition | Do not depend on the order |
+
+`required_placeholder` makes `lock()` raise an error while the value is missing, so the two do not work together.
+
+## Check a config
+
+After each change, confirm that the change arrived where it is used, for example `config.run.args.buffer.fn`, not only `config.buffer.fn`. Keep one test that covers every config file:
+
+```python
+# test_configs.py
+import importlib
+import pickle
+import pkgutil
+
+import configs
+import pytest
+from components import check
+
+NAMES = [module.name for module in pkgutil.iter_modules(configs.__path__)]
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_config_is_valid(name):
+    config = importlib.import_module(f"configs.{name}").get_config()
+    check(config)
+    pickle.dumps(config)
+```
+
+`check` finds wrong argument names but not wrong values. Also run the real program for a few steps with small sizes.
+
+## Existing projects with `x` / `args_x` pairs
+
+Some projects use two fields, `config.buffer` and `config.args_buffer`, instead of one node. Keep their convention. Do not convert a project unless the user asks.
+
+The main trap is stronger there: `config.buffer = Other` does not reach `config.args_trainer.buffer`, because a callable is copied like a number. Set every copy, or link them in the base config:
+
+```python
+buffer = FieldReference(UniformBuffer)
+config.buffer = buffer
+config.args_trainer.buffer = buffer  # now follows config.buffer
+```
+
+Before you change a field, search the config for every place that uses it.
