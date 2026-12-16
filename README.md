@@ -25,11 +25,26 @@ Without these, the matching rules and plugins don't work.
   julia -e 'using Pkg; Pkg.add("LanguageServer")'   # Julia, into the default environment
   uv tool install basedpyright                       # Python
   ```
+  Julia has a separate default environment for each minor version, so add `LanguageServer` again after updating, e.g. from 1.13 to 1.14.
 - Context7, which serves current library documentation. A key is optional but raises the rate limit; get one at https://context7.com/dashboard, then:
   ```sh
   claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp \
     --header "Authorization: Bearer <your-key>"
   ```
+
+### Recommended tools
+
+Claude uses these command-line tools in any project.
+
+| Tool | Recommendation | What for |
+|---|---|---|
+| [ripgrep](https://github.com/BurntSushi/ripgrep#installation) (`rg`) | Strong | Fast text search across files |
+| [jq](https://jqlang.org/download/) | Strong | Reading and editing JSON, such as Claude Code's settings |
+| [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) | Strong | Pull requests, issues and CI results; run `gh auth login` once |
+| [ShellCheck](https://github.com/koalaman/shellcheck#installing) | Useful | Finding bugs in shell scripts |
+| [Ruff](https://docs.astral.sh/ruff/installation/) | Useful | Linting and formatting Python outside a uv project: `uv tool install ruff` |
+| [Node.js](https://nodejs.org/en/download) | Optional | JavaScript tools (`npm`, `npx`) |
+| [Poppler](https://poppler.freedesktop.org/) (`pdftoppm`) | Optional | Reading long PDFs page by page |
 
 ### Install
 
@@ -52,6 +67,20 @@ powershell -ExecutionPolicy Bypass -File ~\src\ai-config\claude\install.ps1
 - Any file it would replace is moved to `~/.claude/ai-config-backup-<date>/` first.
 
 Running it again is safe. Set `CLAUDE_CONFIG_DIR` to install somewhere other than `~/.claude`.
+
+### Plugins
+
+`settings.json` lists the plugins to enable, but each one also has to be installed once per machine:
+
+```sh
+claude plugin marketplace add Piebald-AI/claude-code-lsps
+claude plugin install julia-lsp@claude-code-lsps
+claude plugin install basedpyright@claude-code-lsps
+```
+
+Installing also enables the plugin in `~/.claude/settings.json`. Restart Claude Code, then check with `claude plugin list`.
+
+These plugins only connect Claude to a language server; the servers themselves are in Prerequisites. To add a plugin to this setup, add it to `enabledPlugins` in `claude/settings.json` and to the commands above.
 
 ### Update
 
