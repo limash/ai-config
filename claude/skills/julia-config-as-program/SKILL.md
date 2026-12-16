@@ -24,6 +24,27 @@ A **hook** is a function that the pipeline calls on a component. A new component
 
 **Main rule:** the setup *chooses and connects* logic. The logic stays in methods that a test can call without a setup.
 
+## Decisions to settle first
+
+For a new program or a redesign, interview the user before you write code. These choices shape every later file, so they are expensive to change. For a small change, such as one new component or variant, follow the existing design and skip the interview.
+
+1. Read the code first. Look up facts yourself, and ask the user only for decisions.
+2. Ask in rounds. A round holds each open question that does not depend on another open question. Give a recommended answer and its reason for each one. Name real parts of the program, not general terms.
+3. Use the answers to choose the questions of the next round. Skip a question that the code or the user has already answered.
+4. When no question is open, summarize the decisions in a few lines. Write code after the user confirms them.
+
+| Round | Decision | Why it matters |
+|---|---|---|
+| 1 | Which parts will change between runs? | Each one becomes a role with an abstract type. The rest stays normal code |
+| 1 | For existing code: replace its config format, or keep it? | If the user only adds parts to a design that works, keeping it is often better |
+| 1 | What will the user do most: try new logic, or change numbers? | If only numbers change, one plain struct or a TOML file is enough, and this pattern is too much |
+| 2 | Which hooks does each role have, and which are required? | This is the contract for every new type. A later change to a hook changes every type |
+| 2 | Which parts can be switched off? | These need a `::Nothing` method |
+| 2 | Which values do several components share? | These become keyword arguments of the setup function |
+| 2 | Which objects need runtime values, such as the grid? | A hook must build these, not the setup file |
+| 3 | Is there more than one way to run? | Decides if an `AbstractSetup` is needed now |
+| 3 | Is Accessors.jl acceptable as a dependency? | Without it, a variant must copy every field by hand |
+
 ## The pattern
 
 The package defines the roles, some components and the pipeline:

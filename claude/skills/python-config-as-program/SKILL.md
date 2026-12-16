@@ -22,6 +22,27 @@ config file ── parts: callable + arguments ──► runner ──► run
 | Runner | Values known only at run time: shapes read from the data, open handles, parameters |
 | Command line | Config name, output folder, checkpoint to resume. Nothing that changes the algorithm |
 
+## Decisions to settle first
+
+For a new program or a redesign, interview the user before you write code. These choices shape every later file, so they are expensive to change. For a small change, such as one new component or variant, follow the existing design and skip the interview.
+
+1. Read the code first. Look up facts yourself, and ask the user only for decisions.
+2. Ask in rounds. A round holds each open question that does not depend on another open question. Give a recommended answer and its reason for each one. Name real parts of the program, not general terms.
+3. Use the answers to choose the questions of the next round. Skip a question that the code or the user has already answered.
+4. When no question is open, summarize the decisions in a few lines. Write code after the user confirms them.
+
+| Round | Decision | Why it matters |
+|---|---|---|
+| 1 | Which parts will change between runs? | Only these become components. The rest stays normal code |
+| 1 | For existing code: replace its config format or registry, or keep it? | If the user only adds parts to a design that works, keeping it is often better |
+| 1 | What will the user do most: try new logic, or change numbers? | If only numbers change, a dataclass or a TOML file is enough, and this pattern is too much |
+| 2 | What does the main loop need from each role, and which parts are optional? | This is the contract for every new part |
+| 2 | Is there one main loop or several? Where do long loops need hooks? | Decides what `config.run` can be |
+| 2 | Which values do several parts share? | These must be linked |
+| 2 | Is `ml_collections` acceptable, or does the project use another library? | The traps below are specific to it |
+| 3 | Must old saved configs still load? Which code reads them? | A saved callable is only an import path, which breaks when the code moves |
+| 3 | Do parts run in separate processes? | Then components must be picklable |
+
 ## The pattern
 
 The examples use `ml_collections`. With another library, keep the rules and check that it can share one value between fields and reject unknown field names.
