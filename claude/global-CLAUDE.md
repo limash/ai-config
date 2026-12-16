@@ -1,5 +1,3 @@
-# General
-
 Applies to everything: answers to questions, explanations, documents and code.
 
 ## Think First

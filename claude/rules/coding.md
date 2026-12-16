@@ -1,5 +1,3 @@
-# Coding
-
 Applies to all work with files, commands and code, including docs.
 
 ## Paths and Privacy
