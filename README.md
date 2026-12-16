@@ -6,8 +6,8 @@ Configuration files for AI coding tools.
 
 | Path | What it is |
 |---|---|
-| `global-CLAUDE.md` | Instructions loaded in every session, installed as `~/.claude/CLAUDE.md` |
-| `rules/` | Topic rules: `context7.md` loads in every session, `julia.md` for `.jl` files, `python.md` for `.py` and `pyproject.toml` files |
+| `global-CLAUDE.md` | General instructions (how to think and write) loaded in every session, installed as `~/.claude/CLAUDE.md`; also used on [claude.ai](#claudeai) |
+| `rules/` | Topic rules: `coding.md` (files, code, git) and `context7.md` (library docs) load in every session, `julia.md` for `.jl` files, `python.md` for `.py` and `pyproject.toml` files |
 | `skills/` | Skills Claude loads when a task matches, or you call as `/name` |
 | `settings.json` | Model, effort, permission mode, plugins |
 
@@ -93,3 +93,7 @@ On Windows, run `install.ps1` instead, as in Install.
 Rerun the installer after a pull that adds rules or skills, so they get linked. A rule or skill removed from the repo leaves a broken link in `~/.claude`; delete it.
 
 To change a rule, edit it here (or in `~/.claude`, which is the same file), then commit.
+
+## claude.ai
+
+To use the general instructions in web chats, paste the contents of `claude/global-CLAUDE.md` into Settings > Your Claude > Instructions on claude.ai. They apply to every conversation. Paste them again after changing the file.
