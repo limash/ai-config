@@ -1,18 +1,21 @@
 ---
 name: python-config-as-program
-description: "Design pattern for Python programs where one Python config file defines the whole program: which functions and classes to use, their arguments, and how they connect. A generic runner builds the parts and knows nothing about the specific ones. Use when creating, extending or reviewing a project whose Python config files hold callables together with their arguments; when adding a component or a config variant to such a project; and when designing a program that needs swappable parts, such as an experiment, a training or simulation codebase, or an application for different devices or user interfaces. Also use when a config override has no effect, or when if/else branches on a name string choose the implementation. Not for settings that only hold plain values, such as ports, paths, log levels or secrets, or for small scripts with a few parameters."
+description: "Design pattern for Python programs where one Python config file defines the whole program: which functions and classes to use, their arguments, and how they connect. A generic launcher starts any config and knows nothing about the specific parts. Use when creating, extending or reviewing a project whose Python config files hold callables together with their arguments; when adding a component or a config variant to such a project; and when designing a program that needs swappable parts, such as an experiment, a training or simulation codebase, or an application for different devices or user interfaces. Also use when a config override has no effect, or when if/else branches on a name string choose the implementation. Not for settings that only hold plain values, such as ports, paths, log levels or secrets, or for small scripts with a few parameters."
 ---
 
 # Config as Program
 
-One Python file defines a run. It names every part of the program (a callable) and the arguments of that part. A generic runner builds the parts and knows nothing about the specific ones.
+One Python file defines a run. It names every part of the program (a callable) and the arguments of that part. Two pieces of code use it:
+
+- The **launcher** loads the config and starts the main loop. It is the same for every config and knows nothing about the specific parts.
+- The **main loop** builds the parts and runs them. The config chooses it, like any other part.
 
 This fits any program that is assembled from swappable parts: a training run, a simulation, or an application that supports several devices and has a GUI or a command-line interface.
 
 ```
-config file ── parts: callable + arguments ──► runner ──► run
-   ▲                                             ▲
-   └─ variant: base config + a few changes       └─ runtime values (workdir, shapes)
+config file ── parts: callable + arguments ──► launcher ──► main loop ──► run
+   ▲                                                           ▲
+   └─ variant: base config + a few changes                     └─ runtime values (workdir, shapes)
 ```
 
 **Main rule:** the config *chooses and connects* logic. It does not *contain* logic. Computation stays in normal functions that a test can call without a config.
@@ -21,33 +24,35 @@ config file ── parts: callable + arguments ──► runner ──► run
 |---|---|
 | Config | Which parts, their arguments, how they connect, which main loop runs |
 | Modules | All computation: losses, schedules, buffers, loops |
-| Runner | Values known only at run time: shapes read from the data, open handles, parameters |
-| Command line | Config name, output folder, checkpoint to resume. Nothing that changes the algorithm |
+| Main loop | Values known only at run time: shapes read from the data, open handles, parameters |
+| Command line | Config name, output folder, checkpoint to resume. Nothing that changes the result |
 
-## Decisions to settle first
+## Settle the design first
 
-For a new program or a redesign, interview the user before you write code. These choices shape every later file, so they are expensive to change. For a small change, such as one new component or variant, follow the existing design and skip the interview.
+For a new program or a redesign, agree on the design with the user before you write code. These choices shape every later file, so they are expensive to change. For a small change, such as one new component or variant, follow the existing design and skip this section.
 
-1. Read the code first. Look up facts yourself, and ask the user only for decisions.
-2. Ask in rounds. A round holds each open question that does not depend on another open question. Give a recommended answer and its reason for each one. Name real parts of the program, not general terms.
-3. Use the answers to choose the questions of the next round. Skip a question that the code or the user has already answered.
-4. When no question is open, summarize the decisions in a few lines. Write code after the user confirms them.
+1. **Analyze.** Read the code, or the request if there is no code yet. If the purpose of the program is not clear enough for a sketch, ask about that first.
+2. **Sketch.** Show the user a short draft: the swappable parts, what they share, the main steps of a run, and one example config with one variant. Use the real parts of the program, not general terms. Mark what you assumed.
+3. **Ask about what is still open.** Use the points below as a checklist, not as a form. Skip the points that do not apply. Decide a point yourself if the code or the request answers it, and show the decision in the sketch. Ask about the rest, and add questions that this program raises. Refer to the sketch, and give a recommended answer with its reason.
+4. **Repeat.** Update the sketch after each round of answers. If a question depends on another open question, keep it for the next round.
+5. **Confirm.** Choose the library yourself (see "Which library"). Show the final sketch, with the library and the reason for it. Write code after the user confirms it.
 
-| Round | Decision | Why it matters |
+The last column shows where the answer usually comes from. It can be different for your program: the user may know of a shared device that the code does not show.
+
+| Point | Why it matters | Answer from |
 |---|---|---|
-| 1 | Which parts will change between runs? | Only these become components. The rest stays normal code |
-| 1 | For existing code: replace its config format or registry, or keep it? | If the user only adds parts to a design that works, keeping it is often better |
-| 1 | What will the user do most: try new logic, or change numbers? | If only numbers change, a dataclass or a TOML file is enough, and this pattern is too much |
-| 2 | What does the main loop need from each role, and which parts are optional? | This is the contract for every new part |
-| 2 | Is there one main loop or several? Where do long loops need hooks? | Decides what `config.run` can be |
-| 2 | Which values do several parts share? | These must be linked |
-| 2 | Is `ml_collections` acceptable, or does the project use another library? | The traps below are specific to it |
-| 3 | Must old saved configs still load? Which code reads them? | A saved callable is only an import path, which breaks when the code moves |
-| 3 | Do parts run in separate processes? | Then components must be picklable |
+| Which parts will change between runs? | Only these become components. The rest stays normal code | User |
+| For existing code: replace its config format or registry, or keep it? | If the user only adds parts to a design that works, keeping it is often better | User |
+| What will the user do most: try new logic, or change numbers? | If only numbers change, a dataclass or a TOML file is enough, and this pattern is too much | User |
+| Must old saved configs still load? Which code reads them? | A saved callable is only an import path, which breaks when the code moves | User |
+| What does the main loop need from each role, and which parts are optional? | This is the contract for every new part | Code |
+| Is there one main loop or several? Where do long loops need hooks? | Decides what `config.run` can be | Code |
+| Which values and which objects do several parts share? | Shared values must be linked. Many shared objects can change the choice of library | Code |
+| Do parts run in separate processes? | Then components must be picklable | Code |
 
 ## The pattern
 
-The examples use `ml_collections`. With another library, keep the rules and check that it can share one value between fields and reject unknown field names.
+The examples use `ml_collections`.
 
 A **component** is one config node that holds a callable and its arguments:
 
@@ -169,6 +174,38 @@ def launch(config_name: str, workdir: Path):
     return build(config.run, workdir=workdir)
 ```
 
+## Which library
+
+| The program | Use |
+|---|---|
+| Has many linked values, builds its parts step by step, or runs parts in separate processes | `ml_collections` with the helpers above |
+| Runs in one process, and many parts share the same objects | Fiddle, in place of the helpers |
+
+Another library or a small implementation of your own is also possible, if it fits the program better. It must be able to link one value to several fields and to reject unknown field names.
+
+Fiddle keeps a callable and its arguments in one node, and one call builds all nested nodes:
+
+```python
+import fiddle as fdl
+
+buffer = fdl.Config(Buffer, size=1000)
+config = fdl.Config(
+    App,
+    collector=fdl.Config(Collector, buffer=buffer),
+    trainer=fdl.Config(Trainer, buffer=buffer),
+)
+app = fdl.build(config)  # collector and trainer hold the same Buffer object
+```
+
+It differs from the helpers in these points:
+
+- **Shared objects:** a node used in two places gives one object for each `fdl.build` call. For two separate objects, use `copy.copy(buffer)` in one place.
+- **Swapping a callable:** use `fdl.update_callable(buffer, OtherBuffer)`. It changes the node itself, so every part that uses the node follows. It raises an error if the new callable does not accept the old arguments.
+- **Wrong argument names** raise an error in the config, so `check` is not needed.
+- **Linked values:** `rows = num_envs * 2` copies the number. To link it, make both values nodes that hold a function.
+- **Values known only at run time:** use `fdl.Partial`. It builds a callable that takes the missing arguments later.
+- **Saving a config:** `str(config)` drops the module of a callable. Use `dump_json` from `fiddle.experimental.serialization`, which keeps it.
+
 ## Rules
 
 - **Define a shared part or value once, then link it.** A change in one place must reach every part that uses it. In `ml_collections`, pass the component node itself, or use `get_ref` for a single value. Arithmetic on a reference stays linked: `get_ref("num_envs") * 4`.
@@ -177,7 +214,7 @@ def launch(config_name: str, workdir: Path):
 - **When you swap a callable, replace its `args` too,** unless the new callable takes the same ones.
 - **State what each role must provide,** in a `Protocol` or in the docstring of the main loop: the runtime arguments that a part receives at `build`, the methods that the loop calls, and which of them are optional. Without this contract, the author of a new buffer must read the whole loop.
 - **Give no default to an argument that changes the result.** Make it keyword-only and required. Then every config states its choice, and the saved config shows it. A default value in a function signature does not appear in the saved config.
-- **Use `None` only for "this part is switched off".** Do not use it for a value that the runner fills in later, because such a field looks like a setting but is not one. Pass the value at `build`. If the config also sets it, Python raises an error about the duplicate argument.
+- **Use `None` only for "this part is switched off".** Do not use it for a value that the main loop fills in later, because such a field looks like a setting but is not one. Pass the value at `build`. If the config also sets it, Python raises an error about the duplicate argument.
 - **Wrap a part to extend it.** To change one behavior, write a class that holds the original part and forwards the rest. Do not copy the part. The section below shows how to do this without losing links.
 - **Check combinations before expensive work.** `check` looks at one part at a time. At the start of the main loop, also check that the parts fit together: sizes, dates, files that must exist.
 - **Keep parts that only one config uses in a module beside it,** not in the shared package. Move them when a second config needs them.
@@ -189,7 +226,7 @@ def launch(config_name: str, workdir: Path):
 - **Keep values that change while the program runs out of the config.** A program cannot safely write a value back into a Python file. If a user edits a value in the GUI, or the program updates a counter, store it in a data file such as YAML or JSON. The config names that file. If such a value changes the result, save a copy of it with the run.
 - **Make every config load on any computer.** A config imports the classes that it names. If a class needs a library that some computers do not have, such as a hardware driver, import that library in the constructor, not at the top of the file. Then a test can check the config of a real device without the device. Other imports stay at the top.
 - **Separate processes:** send the component to the worker and build it there, because built objects often hold handles that cannot be sent.
-- **Save the config with each run,** plus the git commit, because the config names functions but does not hold their code. Use `str(config)`: it writes full import paths. `to_json_best_effort()` drops the module of a function.
+- **Save the config with each run,** plus the git commit, because the config names functions but does not hold their code. The saved text must show the full import path of each callable.
 
 Stay with this small set of helpers. A registry of name strings, an inheritance system for configs, or a custom override language only rebuilds what Python imports and functions already do.
 
@@ -217,6 +254,8 @@ These cause no error. The run uses the wrong value.
 | `config.buffer.args = {...}` | The new node is not locked, so typos in it pass | Call `lock()` again at the end |
 | `config.buffer = None` to switch a part off | Other parts still hold the old node | Switch it off where it is used: `config.run.args.buffer = None` |
 | Loop over a `ConfigDict` | The order is alphabetical, not the order of definition | Do not depend on the order |
+
+To save a config, use `str(config)`: it writes full import paths. `to_json_best_effort()` drops the module of a function.
 
 `required_placeholder` makes `lock()` raise an error while the value is missing, so the two do not work together.
 

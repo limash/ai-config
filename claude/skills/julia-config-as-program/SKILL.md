@@ -26,26 +26,28 @@ A **hook** is a function that the pipeline calls on a component. A new component
 
 **Main rule:** the setup *chooses and connects* logic. The logic stays in methods that a test can call without a setup.
 
-## Decisions to settle first
+## Settle the design first
 
-For a new program or a redesign, interview the user before you write code. These choices shape every later file, so they are expensive to change. For a small change, such as one new component or variant, follow the existing design and skip the interview.
+For a new program or a redesign, agree on the design with the user before you write code. These choices shape every later file, so they are expensive to change. For a small change, such as one new component or variant, follow the existing design and skip this section.
 
-1. Read the code first. Look up facts yourself, and ask the user only for decisions.
-2. Ask in rounds. A round holds each open question that does not depend on another open question. Give a recommended answer and its reason for each one. Name real parts of the program, not general terms.
-3. Use the answers to choose the questions of the next round. Skip a question that the code or the user has already answered.
-4. When no question is open, summarize the decisions in a few lines. Write code after the user confirms them.
+1. **Analyze.** Read the code, or the request if there is no code yet. If the purpose of the program is not clear enough for a sketch, ask about that first.
+2. **Sketch.** Show the user a short draft: the swappable parts, what they share, the main steps of a run, and one example setup with one variant. Use the real parts of the program, not general terms. Mark what you assumed.
+3. **Ask about what is still open.** Use the points below as a checklist, not as a form. Skip the points that do not apply. Decide a point yourself if the code or the request answers it, and show the decision in the sketch. Ask about the rest, and add questions that this program raises. Refer to the sketch, and give a recommended answer with its reason.
+4. **Repeat.** Update the sketch after each round of answers. If a question depends on another open question, keep it for the next round.
+5. **Confirm.** Decide yourself which packages the design needs, such as Accessors.jl: without it, a variant must copy every field by hand. Show the final sketch, with these packages and the reason for them. Write code after the user confirms it.
 
-| Round | Decision | Why it matters |
+The last column shows where the answer usually comes from. It can be different for your program: the user may know of a shared device that the code does not show.
+
+| Point | Why it matters | Answer from |
 |---|---|---|
-| 1 | Which parts will change between runs? | Each one becomes a role with an abstract type. The rest stays normal code |
-| 1 | For existing code: replace its config format, or keep it? | If the user only adds parts to a design that works, keeping it is often better |
-| 1 | What will the user do most: try new logic, or change numbers? | If only numbers change, one plain struct or a TOML file is enough, and this pattern is too much |
-| 2 | Which hooks does each role have, and which are required? | This is the contract for every new type. A later change to a hook changes every type |
-| 2 | Which parts can be switched off? | These need a `::Nothing` method |
-| 2 | Which values do several components share? | These become keyword arguments of the setup function |
-| 2 | Which objects need runtime values, such as the grid? | A hook must build these, not the setup file |
-| 3 | Is there more than one way to run? | Decides if an `AbstractSetup` is needed now |
-| 3 | Is Accessors.jl acceptable as a dependency? | Without it, a variant must copy every field by hand |
+| Which parts will change between runs? | Each one becomes a role with an abstract type. The rest stays normal code | User |
+| For existing code: replace its config format, or keep it? | If the user only adds parts to a design that works, keeping it is often better | User |
+| What will the user do most: try new logic, or change numbers? | If only numbers change, one plain struct or a TOML file is enough, and this pattern is too much | User |
+| Is there more than one way to run? | Decides if an `AbstractSetup` is needed now | User |
+| Which hooks does each role have, and which are required? | This is the contract for every new type. A later change to a hook changes every type | Code |
+| Which parts can be switched off? | These need a `::Nothing` method | Code |
+| Which values and which objects do several components share? | Shared values become keyword arguments of the setup function. The pipeline builds shared objects | Code |
+| Which objects need runtime values, such as the grid? | A hook must build these, not the setup file | Code |
 
 ## The pattern
 
