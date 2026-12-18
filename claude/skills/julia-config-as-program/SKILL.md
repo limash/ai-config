@@ -1,11 +1,13 @@
 ---
 name: julia-config-as-program
-description: "Design pattern for Julia programs where one Julia config file defines a whole run: a setup struct whose components choose behavior by their type (multiple dispatch) and hold their parameters as fields. Use when creating, extending or reviewing a Julia project with setup or config files that return a struct, Abstract*Config supertypes, or hook functions that a new type overloads; when adding a data source, model component, output or experiment variant to such a project; and when designing a new simulation or modelling package that needs swappable parts. Also use when an overloaded method is never called, when a config file fails with 'method too new', or when if/else branches on a Symbol or String choose the algorithm. Not for application settings or small scripts with a few parameters."
+description: "Design pattern for Julia programs where one Julia config file defines the whole program: a setup struct whose components choose behavior by their type (multiple dispatch) and hold their parameters as fields. A generic pipeline runs any setup and knows nothing about the specific parts. Use when creating, extending or reviewing a Julia project whose setup or config files return such a struct, or where a new type adds methods to existing functions to plug in; when adding a component or a setup variant to such a project; and when designing a program that needs swappable parts, such as a simulation, a modelling package, or an application for different devices or user interfaces. Also use when an overloaded method is never called, when a config file fails with 'method too new', or when if/else branches on a Symbol or String choose the implementation. Not for settings that only hold plain values, such as ports, paths, log levels or secrets, or for small scripts with a few parameters."
 ---
 
 # Config as Program in Julia
 
 One Julia file defines a run. Its last expression is a setup: a struct that holds every part of the program. A generic pipeline runs any setup and knows nothing about the specific parts.
+
+This fits any program that is assembled from swappable parts: a simulation, a data pipeline, or an application that supports several devices and has a GUI or a command-line interface.
 
 A **component** is one struct that does two jobs:
 
@@ -199,16 +201,19 @@ setup
 
 ## Rules
 
-- **Document the hooks of each role in the supertype's docstring,** and mark each hook required or optional. This list is the contract for a new component. Declare a required hook without a default method (`function tendency end`), so that a missing one raises an error.
+- **Document the hooks of each role in the supertype's docstring,** and mark each hook required or optional. This list is the contract for a new component. Declare a required hook without a default method (`function tendency end`), so that a missing one raises an error. Read this docstring first when you add a component.
 - **Let dispatch choose.** No `if` on a type, `Symbol` or name string in the pipeline. A part that is switched off is `nothing`, with a `::Nothing` method that does nothing.
 - **Give no default to a setting that changes the result.** `@kwdef` without a default makes the field a required keyword. Then every setup states its choice, and a new field stops old setups with an error instead of changing them silently.
 - **Keep components as plain, immutable data.** They describe a part and do not build it. If an object needs the grid or a file, the component holds its parameters and a hook builds it: `build_damping(config, grid)`.
+- **Build a shared object once.** If several components need the same object, such as a device driver or a database connection, the pipeline builds it and passes it to their hooks: `gpio = open_gpio(setup.gpio)`, then `open_valve(setup.valve, gpio)` and `run_pump(setup.pump, gpio)`.
+- **Stop what you start.** If a hook opens a device, a connection or a background task, the pipeline closes it in a `finally` block, so that it also closes after an error. Close in the reverse order of opening.
+- **Keep values that change while the program runs out of the setup.** A program cannot safely write a value back into a Julia file. If a user edits a value in the GUI, or the program updates a counter, store it in a data file such as TOML or JSON. The setup names that file. If such a value changes the result, save a copy of it with the run.
 - **Use a plain function in a field** when one function without parameters is enough. Use a type when the behavior has parameters or more than one hook.
 - **Wrap to extend.** To change one behavior of a component, hold it in a new type, change one hook and forward the others, as `Gusts` does. Do not copy the component.
 - **In a method, type only the argument you dispatch on.** With `work(grid, data::MyData)` and `work(grid::MyGrid, data)`, a call with both types is ambiguous. Keep one main argument for each hook.
 - **Check combinations before expensive work.** A component cannot see the others, so `validate(setup)` checks that they fit together: dates, sizes, files that must exist.
 - **A different way to run is a new setup type** with its own `run_setup` method, not a flag. Put the functions that all setups need on an `AbstractSetup` when a second type exists.
-- **Keep types for one experiment beside its setup file,** not in the package. Move them when a second experiment needs them.
+- **Keep types that only one setup uses beside its setup file,** not in the package. Move them when a second setup needs them.
 - **Write the reason for a value in a short comment beside it.**
 - **Save the setup with each run:** `dump` writes the names and values of all fields. Also save the git commit, because the setup does not hold the code of its methods.
 
@@ -253,7 +258,3 @@ const SETUPS = filter(endswith(".jl"), readdir(joinpath(@__DIR__, "..", "setups"
     @test success(`$(Base.julia_cmd()) --project=$(Base.active_project()) -e $script`)
 end
 ```
-
-## Existing projects
-
-Read the docstrings of the abstract types first: they list the hooks. Keep the project's names, for example accessor functions such as `grid_config(setup)` instead of direct field access. If the project has a step that runs in several stages, find the function that does the work and overload that one, not the step that only collects the components.

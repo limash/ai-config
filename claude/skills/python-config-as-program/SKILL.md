@@ -1,11 +1,13 @@
 ---
 name: python-config-as-program
-description: "Design pattern for Python programs where one Python config file defines a whole run: which functions and classes to use (callables) and their arguments, wired together, usually with ml_collections ConfigDict. Use when creating, extending or reviewing a project with get_config() files, ConfigDict or FieldReference, or x / args_x pairs; when adding a component, an experiment or a config variant to such a project; and when designing a new experiment, training or simulation codebase that needs swappable parts. Also use when a config override has no effect, or when if/else branches on a name string choose the algorithm. Not for application settings, secrets, or small scripts with a few parameters."
+description: "Design pattern for Python programs where one Python config file defines the whole program: which functions and classes to use, their arguments, and how they connect. A generic runner builds the parts and knows nothing about the specific ones. Use when creating, extending or reviewing a project whose Python config files hold callables together with their arguments; when adding a component or a config variant to such a project; and when designing a program that needs swappable parts, such as an experiment, a training or simulation codebase, or an application for different devices or user interfaces. Also use when a config override has no effect, or when if/else branches on a name string choose the implementation. Not for settings that only hold plain values, such as ports, paths, log levels or secrets, or for small scripts with a few parameters."
 ---
 
 # Config as Program
 
-One Python file defines a run. It names every part of the program (a callable) and the arguments of that part. A generic runner builds the parts and knows nothing about the specific algorithm.
+One Python file defines a run. It names every part of the program (a callable) and the arguments of that part. A generic runner builds the parts and knows nothing about the specific ones.
+
+This fits any program that is assembled from swappable parts: a training run, a simulation, or an application that supports several devices and has a GUI or a command-line interface.
 
 ```
 config file ── parts: callable + arguments ──► runner ──► run
@@ -106,7 +108,7 @@ def get_config() -> ConfigDict:
     return config.lock()
 ```
 
-A variant holds only its differences, so the file shows what the experiment tests:
+A variant holds only its differences, so the file shows what is different:
 
 ```python
 # configs/prioritised.py
@@ -169,7 +171,8 @@ def launch(config_name: str, workdir: Path):
 
 ## Rules
 
-- **Define a shared part or value once, then link it.** Pass the component node itself, or use `get_ref` for a single value. Arithmetic on a reference stays linked: `get_ref("num_envs") * 4`.
+- **Define a shared part or value once, then link it.** A change in one place must reach every part that uses it. In `ml_collections`, pass the component node itself, or use `get_ref` for a single value. Arithmetic on a reference stays linked: `get_ref("num_envs") * 4`.
+- **Build a shared object once.** A link shares the description, not the built object: two `build` calls on one node make two objects. If several parts need the same object, such as a device driver or a database connection, the main loop builds it and passes it on: `gpio = build(gpio)`, then `build(valve, gpio=gpio)` and `build(pump, gpio=gpio)`.
 - **Change a component through its fields** (`config.buffer.fn = ...`), not by assigning a new component to `config.buffer`. See the first trap below.
 - **When you swap a callable, replace its `args` too,** unless the new callable takes the same ones.
 - **State what each role must provide,** in a `Protocol` or in the docstring of the main loop: the runtime arguments that a part receives at `build`, the methods that the loop calls, and which of them are optional. Without this contract, the author of a new buffer must read the whole loop.
@@ -177,11 +180,14 @@ def launch(config_name: str, workdir: Path):
 - **Use `None` only for "this part is switched off".** Do not use it for a value that the runner fills in later, because such a field looks like a setting but is not one. Pass the value at `build`. If the config also sets it, Python raises an error about the duplicate argument.
 - **Wrap a part to extend it.** To change one behavior, write a class that holds the original part and forwards the rest. Do not copy the part. The section below shows how to do this without losing links.
 - **Check combinations before expensive work.** `check` looks at one part at a time. At the start of the main loop, also check that the parts fit together: sizes, dates, files that must exist.
-- **Keep parts for one experiment in a module beside its config,** not in the shared package. Move them when a second experiment needs them.
+- **Keep parts that only one config uses in a module beside it,** not in the shared package. Move them when a second config needs them.
 - **Write the reason for a value in a short comment beside it.**
 - **Use named module-level functions, not lambdas or nested functions.** They can be tested, pickled (which worker processes may need) and identified in the saved config. For preset arguments, use a component.
 - **Everything that changes the result belongs in the config,** including the choice of main loop. A config that works only with a certain command-line flag is incomplete.
 - **Give long loops hooks.** A hook is a component that the loop calls at a fixed point. Without hooks, a project that needs one extra step must copy the whole loop.
+- **Stop what you start.** If a part holds a device, a connection or a background task, the main loop stops it at the end, also after an error. Make such a part a context manager and use it in a `with` block. Parts then stop in the reverse order of their start.
+- **Keep values that change while the program runs out of the config.** A program cannot safely write a value back into a Python file. If a user edits a value in the GUI, or the program updates a counter, store it in a data file such as YAML or JSON. The config names that file. If such a value changes the result, save a copy of it with the run.
+- **Make every config load on any computer.** A config imports the classes that it names. If a class needs a library that some computers do not have, such as a hardware driver, import that library in the constructor, not at the top of the file. Then a test can check the config of a real device without the device. Other imports stay at the top.
 - **Separate processes:** send the component to the worker and build it there, because built objects often hold handles that cannot be sent.
 - **Save the config with each run,** plus the git commit, because the config names functions but does not hold their code. Use `str(config)`: it writes full import paths. `to_json_best_effort()` drops the module of a function.
 
@@ -239,17 +245,3 @@ def test_config_is_valid(name):
 ```
 
 `check` finds wrong argument names but not wrong values. Also run the real program for a few steps with small sizes.
-
-## Existing projects with `x` / `args_x` pairs
-
-Some projects use two fields, `config.buffer` and `config.args_buffer`, instead of one node. Keep their convention. Do not convert a project unless the user asks.
-
-The main trap is stronger there: `config.buffer = Other` does not reach `config.args_trainer.buffer`, because a callable is copied like a number. Set every copy, or link them in the base config:
-
-```python
-buffer = FieldReference(UniformBuffer)
-config.buffer = buffer
-config.args_trainer.buffer = buffer  # now follows config.buffer
-```
-
-Before you change a field, search the config for every place that uses it.
