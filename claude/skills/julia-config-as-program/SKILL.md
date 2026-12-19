@@ -1,13 +1,13 @@
 ---
 name: julia-config-as-program
-description: "Design pattern for Julia programs where one Julia config file defines the whole program: a setup struct whose components choose behavior by their type (multiple dispatch) and hold their parameters as fields. A generic pipeline runs any setup and knows nothing about the specific parts. Use when creating, extending or reviewing a Julia project whose setup or config files return such a struct, or where a new type adds methods to existing functions to plug in; when adding a component or a setup variant to such a project; and when designing a program that needs swappable parts, such as a simulation, a modelling package, or an application for different devices or user interfaces. Also use when an overloaded method is never called, when a config file fails with 'method too new', or when if/else branches on a Symbol or String choose the implementation. Not for settings that only hold plain values, such as ports, paths, log levels or secrets, or for small scripts with a few parameters."
+description: "Design pattern for Julia programs where one config file defines the whole program: a setup struct whose components choose behavior by type (multiple dispatch) and hold parameters as fields. Use when creating, extending or reviewing a project with such setup files, or where a new type adds methods to existing functions to plug in; when adding a component or a setup variant; and when designing a program in any domain where a part can have several implementations, such as a simulation, a data pipeline, an LLM agent, a game or a device controller. Also use when an overloaded method is never called, when a config file fails with 'method too new', or when if/else branches on a Symbol or String choose the implementation. Not for plain settings, such as ports, paths or secrets, or for small scripts."
 ---
 
 # Config as Program in Julia
 
 One Julia file defines a run. Its last expression is a setup: a struct that holds every part of the program. A generic pipeline runs any setup and knows nothing about the specific parts.
 
-This fits any program that is assembled from swappable parts: a simulation, a data pipeline, or an application that supports several devices and has a GUI or a command-line interface.
+This fits a program in any domain if a part can have several implementations while the main steps stay the same: a simulation, a data pipeline, an LLM agent, a game or a device controller.
 
 A **component** is one struct that does two jobs:
 

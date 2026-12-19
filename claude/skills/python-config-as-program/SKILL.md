@@ -1,6 +1,6 @@
 ---
 name: python-config-as-program
-description: "Design pattern for Python programs where one Python config file defines the whole program: which functions and classes to use, their arguments, and how they connect. A generic launcher starts any config and knows nothing about the specific parts. Use when creating, extending or reviewing a project whose Python config files hold callables together with their arguments; when adding a component or a config variant to such a project; and when designing a program that needs swappable parts, such as an experiment, a training or simulation codebase, or an application for different devices or user interfaces. Also use when a config override has no effect, or when if/else branches on a name string choose the implementation. Not for settings that only hold plain values, such as ports, paths, log levels or secrets, or for small scripts with a few parameters."
+description: "Design pattern for Python programs where one config file defines the whole program: which functions and classes to use, their arguments, and how they connect. Use when creating, extending or reviewing a project whose config files hold callables together with their arguments; when adding a component or a config variant; and when designing a program in any domain where a part can have several implementations, such as a simulation, a data pipeline, an LLM agent, a game or a device controller. Also use when a config override has no effect, or when if/else branches on a name string choose the implementation. Not for plain settings, such as ports, paths or secrets, or for small scripts."
 ---
 
 # Config as Program
@@ -10,7 +10,7 @@ One Python file defines a run. It names every part of the program (a callable) a
 - The **launcher** loads the config and starts the main loop. It is the same for every config and knows nothing about the specific parts.
 - The **main loop** builds the parts and runs them. The config chooses it, like any other part.
 
-This fits any program that is assembled from swappable parts: a training run, a simulation, or an application that supports several devices and has a GUI or a command-line interface.
+This fits a program in any domain if a part can have several implementations while the main steps stay the same: a simulation, a data pipeline, an LLM agent, a game or a device controller.
 
 ```
 config file ── parts: callable + arguments ──► launcher ──► main loop ──► run
@@ -138,7 +138,9 @@ def get_config() -> ConfigDict:
     return config.lock()
 ```
 
-The main loop is also a component. It passes runtime values at the `build` call, where a reader can see them:
+The main loop is a normal function, here `train`. `config.run` in the base config holds it and its arguments, and the launcher calls it with `build(config.run, workdir=workdir)`. To use a different main loop, change `config.run`, not the launcher.
+
+The main loop receives the other parts as unbuilt nodes. It builds each one and passes the runtime values explicitly in that `build` call:
 
 ```python
 # parts.py (the main loop)
