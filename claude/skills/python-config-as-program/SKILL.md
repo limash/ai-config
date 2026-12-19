@@ -126,11 +126,11 @@ def get_config() -> ConfigDict:
     config = base.get_config()
     config.env.args.num_envs = 64
     config.buffer.fn = PrioritisedBuffer
-    config.buffer.args = {
+    config.buffer.args = ConfigDict({
         "capacity": 10_000,
         "rows": config.env.args.get_ref("num_envs"),
         "exponent": 0.6,
-    }
+    }).lock()
     with config.unlocked():  # needed only to add a field
         config.hooks.validate = component(Validate, every=2000)
     return config.lock()
@@ -237,7 +237,7 @@ Move the old callable and arguments into an inner node, then change the fields o
 ```python
 inner = ConfigDict({"fn": config.buffer.fn, "args": config.buffer.args})
 config.buffer.fn = LoggedBuffer
-config.buffer.args = {"inner": inner, "every": 100}
+config.buffer.args = ConfigDict({"inner": inner, "every": 100}).lock()
 ```
 
 `LoggedBuffer` calls `build(inner, ...)` and passes on the runtime values. Do not use `component(config.buffer.fn, **config.buffer.args)` for the inner node: `**` copies the values and breaks the links.
@@ -251,7 +251,7 @@ These cause no error. The run uses the wrong value.
 | `config.buffer = component(Other)` | Parts that already hold the old node keep it | `config.buffer.fn = Other` |
 | `config.rows = config.num_envs` | Copies the value, no link | `config.get_ref("num_envs")` |
 | Assign a number to a linked, computed field | The field no longer follows its source | Change the source |
-| `config.buffer.args = {...}` | The new node is not locked, so typos in it pass | Call `lock()` again at the end |
+| `config.buffer.args = {...}` | The new node is not locked, so typos in it pass. `config.lock()` at the end does not help: it skips a config that is already locked | `config.buffer.args = ConfigDict({...}).lock()` |
 | `config.buffer = None` to switch a part off | Other parts still hold the old node | Switch it off where it is used: `config.run.args.buffer = None` |
 | Loop over a `ConfigDict` | The order is alphabetical, not the order of definition | Do not depend on the order |
 
