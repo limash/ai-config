@@ -26,7 +26,25 @@ Not covered by the official style guide — this is ecosystem convention (Base, 
 - Every other source file is lowercase: `src/traits.jl`, `src/iteration.jl`, `src/definitions.jl`. Use `snake_case` if the name needs more than one word.
 - Capitalize a file name only when the file exists to define one thing of that name — a submodule (`src/TestUtils.jl` for `module TestUtils`) or a single type (`src/SVector.jl`). Otherwise lowercase.
 - Tests: `test/runtests.jl` is the required entry point; helpers are lowercase (`test/utils.jl`, `test/setup.jl`) or `test_*.jl`.
-- Don't mirror module nesting in directory names unless the package is large enough that it helps; a flat lowercase `src/` is the norm.
+
+### Module Layout
+- A small package is one module with a flat `src/`. Add a submodule when a group of files forms one concept with its own public names, not only to sort files.
+- A submodule with one file is `src/Units.jl`. A submodule with several files gets a folder of the same name, with its included files beside the main file. Nested submodules follow the same rule.
+
+  ```
+  src/
+  ├─ MyPackage.jl        exports, shared abstract types, includes
+  ├─ Units.jl            submodule with one file
+  └─ Coriolis/
+     ├─ Coriolis.jl      module Coriolis: exports, imports, abstract type, hooks, includes
+     ├─ f_plane.jl       one implementation: struct, constructor, methods
+     └─ beta_plane.jl
+  ```
+
+- The main file of a module shows its interface: exports, imports, abstract types, hooks, then the `include` list. Put implementations and helpers in the included files.
+- Only the main file of a module has `include`, `using` and `import` lines. Each file is included once.
+- Include files in dependency order: a file uses only modules and types from files above it. If two submodules need the same function or abstract type, define it in the parent module before the includes.
+- Name what you import from another submodule: `using ..Grids: AbstractGrid, Center`, not `using ..Grids`. The reader then sees where each name comes from.
 
 ## Performance
 For performance work (optimizing, profiling, allocations, type instability, compile latency, load time), load the `julia-performance` skill.
@@ -73,6 +91,30 @@ For performance work (optimizing, profiling, allocations, type instability, comp
 
 ### Abstract Types + Multiple Dispatch
 Always define abstract types to represent concepts, and concrete structs for implementations. Never dispatch on concrete types when an abstract type works. New behavior must be added by defining new methods or new subtypes — never by modifying existing method bodies with conditionals.
+
+### Hooks and Defaults
+A hook is a function that generic code calls on an abstract type, and that subtypes add methods to. Define the hooks beside the abstract type, and list them in its docstring as required or optional.
+
+```julia
+"""
+    AbstractOutputWriter
+
+Supertype for what writes the results of a run.
+
+# Methods a subtype provides
+- `write_output!(writer, model)`: write one record. Required.
+- `initialize!(writer, model)`: prepare before the first step. Optional, does nothing by default.
+"""
+abstract type AbstractOutputWriter end
+
+function write_output! end
+initialize!(::AbstractOutputWriter, model) = nothing
+```
+
+- Give a default only to an optional hook, where "do nothing" or a neutral value is correct for a subtype that does not define it.
+- A required hook gets a declaration without a method. A default such as `zero(grid)` hides a missing or misspelled method: the run continues with wrong results instead of a `MethodError`.
+- Type the default on the abstract type: `initialize!(::AbstractOutputWriter, model)`, not `initialize!(writer, model)`, which accepts any object.
+- If a part can be switched off, represent that with `nothing` and a `::Nothing` method, not with a flag.
 
 ### Holy Traits Pattern
 Use the Holy Traits pattern to attach capabilities to types without modifying them:
@@ -121,6 +163,7 @@ Functions should depend on the least specific type that satisfies their needs. O
 ### Checklist
 Before submitting Julia code, verify:
 - [ ] New types subtype an appropriate abstract type
+- [ ] Required hooks have no default method; optional hooks have one on the abstract type
 - [ ] Dispatch is used instead of `if/elseif` type checks
 - [ ] Relevant `Base` interfaces are implemented where applicable
 - [ ] Traits are used to express optional capabilities
