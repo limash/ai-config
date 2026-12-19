@@ -1,6 +1,6 @@
 ---
 name: python-config-as-program
-description: "Design pattern for Python programs where one config file defines the whole program: which functions and classes to use, their arguments, and how they connect. Use when creating, extending or reviewing a project whose config files hold callables together with their arguments; when adding a component or a config variant; and when designing a program in any domain where a part can have several implementations, such as a simulation, a data pipeline, an LLM agent, a game or a device controller. Also use when a config override has no effect, or when if/else branches on a name string choose the implementation. Not for plain settings, such as ports, paths or secrets, or for small scripts."
+description: "Design pattern for Python programs where one config file defines the whole program: which functions and classes to use, their arguments, and how they connect. Use when creating, extending or reviewing a project whose config files hold callables together with their arguments, when designing a program in any domain where a part can have several implementations, such as a simulation, a data pipeline, an LLM agent, a game or a device controller, and when replacing if/else branches on a name string that choose the implementation. Not for plain settings, such as ports, paths or secrets, or for small scripts."
 ---
 
 # Config as Program
@@ -9,8 +9,6 @@ One Python file defines a run. It names every part of the program (a callable) a
 
 - The **launcher** loads the config and starts the main loop. It is the same for every config and knows nothing about the specific parts.
 - The **main loop** builds the parts and runs them. The config chooses it, like any other part.
-
-This fits a program in any domain if a part can have several implementations while the main steps stay the same: a simulation, a data pipeline, an LLM agent, a game or a device controller.
 
 ```
 config file ── parts: callable + arguments ──► launcher ──► main loop ──► run

@@ -1,13 +1,11 @@
 ---
 name: julia-config-as-program
-description: "Design pattern for Julia programs where one config file defines the whole program: a setup struct whose components choose behavior by type (multiple dispatch) and hold parameters as fields. Use when creating, extending or reviewing a project with such setup files, or where a new type adds methods to existing functions to plug in; when adding a component or a setup variant; and when designing a program in any domain where a part can have several implementations, such as a simulation, a data pipeline, an LLM agent, a game or a device controller. Also use when an overloaded method is never called, when a config file fails with 'method too new', or when if/else branches on a Symbol or String choose the implementation. Not for plain settings, such as ports, paths or secrets, or for small scripts."
+description: "Design pattern for Julia programs where one config file defines the whole program: a setup struct whose components choose behavior by type (multiple dispatch) and hold parameters as fields. Use when creating, extending or reviewing a project with such setup files, when designing a program in any domain where a part can have several implementations, such as a simulation, a data pipeline, an LLM agent, a game or a device controller, and when replacing if/else branches on a Symbol or String that choose the implementation. Not for plain settings, such as ports, paths or secrets, or for small scripts."
 ---
 
 # Config as Program in Julia
 
 One Julia file defines a run. Its last expression is a setup: a struct that holds every part of the program. A generic pipeline runs any setup and knows nothing about the specific parts.
-
-This fits a program in any domain if a part can have several implementations while the main steps stay the same: a simulation, a data pipeline, an LLM agent, a game or a device controller.
 
 A **component** is one struct that does two jobs:
 
