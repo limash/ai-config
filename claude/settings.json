@@ -27,5 +27,17 @@
     }
   },
   "theme": "auto",
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Reminder for your final answer: the user has not seen your thinking or tool results. Start with the result. Explain new terms. Cut what the user does not need, but report anything missing, failed or not checked.'"
+          }
+        ]
+      }
+    ]
+  }
 }

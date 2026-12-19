@@ -9,7 +9,7 @@ Configuration files for AI coding tools.
 | `global-CLAUDE.md` | General instructions (how to think and write) loaded in every session, installed as `~/.claude/CLAUDE.md`; also used on [claude.ai](#claudeai) |
 | `rules/` | Topic rules: `coding.md` (files, code, git) and `context7.md` (library docs) load in every session, `julia.md` for `.jl` files, `python.md` for `.py` and `pyproject.toml` files |
 | `skills/` | Skills Claude loads when a task matches, or you call as `/name` |
-| `settings.json` | Model, effort, permission mode, plugins |
+| `settings.json` | Model, effort, permission mode, plugins, reminder hook (repeats the main writing rules with each prompt) |
 
 `global-CLAUDE.md` is not named `CLAUDE.md` so that a Claude session started in this repo doesn't load it as the repo's own instructions.
 
