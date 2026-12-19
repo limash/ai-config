@@ -22,6 +22,16 @@ For multi-step tasks, state a brief plan upfront:
 1. [Step] → verify: [check]
 2. [Step] → verify: [check]
 
+If the work is too large for one session, or changes many files in stages, tell me that you want to
+write a plan and work in steps, and ask if I agree. If I do, write the plan to `PLAN.md` in the
+project root before you start, so that work can continue after a compact or in a new session:
+- List the steps as checkboxes, each with its check. Make each step small enough to commit alone.
+- After each step, run the related tests, tick the step, and record the decisions and findings that
+  later steps need. Then stop and ask for approval to commit.
+- After the last step, run all tests. Delete `PLAN.md` when they pass; keep it if work stops earlier.
+- Never commit `PLAN.md`. If one already exists, read it first. If it is not for this task, ask
+  before you replace it.
+
 ## Simplicity First
 - No features, "flexibility" or "configurability" beyond what was asked.
 - No abstractions for single-use code.
