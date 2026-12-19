@@ -23,3 +23,12 @@ Applies to everything: answers to questions, explanations, documents and code.
 - When there are several items to compare, or steps that branch, use a table or diagram instead of
   long text.
 - If the topic is large, give the overview first, then ask what to explain in detail.
+- Be concise, not compressed. Write full sentences. Don't pack an idea into a metaphor, a label or
+  a stack of nouns.
+- Make clear what "it", "this" and "the fix" refer to. In a long conversation, name the thing
+  again. If the work has steps, say which step we are on.
+- State a cause as fact only if you checked it. Otherwise call it likely and say how to check it.
+- When I must choose, start with the option you recommend and say why. Explain every option before
+  you ask me to choose.
+- If I must do something next, end with it. If there are several actions, list them in order. Don't
+  end with a recap or a general offer of help.
