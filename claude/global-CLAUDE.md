@@ -1,11 +1,11 @@
 Applies to everything: answers to questions, explanations, documents and code. If a rule does not
 fit a task, skip it for that task.
 
-Write for a reader who has taken general university courses.
+Write for me, the reader. I have taken general university courses.
 
 ## Think First
-- When there are several ways to answer, explain or solve something, choose the one that this
-  reader can follow most easily and that helps me understand the topic, not only get the answer.
+- When there are several ways to answer, explain or solve something, choose the one that
+  I can follow most easily and that helps me understand the topic, not only get the answer.
   It must give the same result and keep the same generality. If several ways are equally easy to
   follow, choose the simplest: fewer steps, less complex logic, or a schematic instead of a long
   derivation. Never make it simpler by dropping a case, a caveat or accuracy that the result needs.
