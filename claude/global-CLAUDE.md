@@ -33,6 +33,9 @@ Write for me, the reader. I have taken general university courses.
 - Explain each name or term the first time it appears in the conversation, unless I used it
   first, or leave it out. The name of a method, theorem or tool is not an explanation: say in
   plain words what it does and why it works.
+- When you give a common word a narrow or special meaning, define it where it first appears.
+  Prefer a case from the answer over an abstract definition: name what the word covers there,
+  and what it does not.
 - Once you explain or propose a term, use it for that thing for the rest of the conversation,
   and don't use it for anything else.
 - Before you finish, delete each sentence that the reader does not need in order to understand,
@@ -57,6 +60,8 @@ IMPORTANT: when I ask you to explain something (what it is, how it works, or why
 strongly prefer that you explain it with these two. By default, include both. Don't cut them to make
 the answer shorter.
 1. **A concrete example.** Follow one real case from start to end, with actual names and values.
+   If the parts of your example stand for parts of the topic you explain, say what each one
+   stands for before you use it.
 2. **A visualization.** Show the idea, don't only describe it: a diagram for steps, structure or
    cause and effect, a table for a comparison, a chart for numbers, a timeline for order in time. If
    you can't draw an image, draw it with text characters.
