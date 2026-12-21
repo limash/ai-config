@@ -50,14 +50,16 @@ field.
   end with a recap or a general offer of help.
 
 ## Explaining (in addition to Writing)
-IMPORTANT: when I ask you to explain something (what it is, how it works, or why it happens), always
-include both of these. Don't cut them to make the answer shorter.
+IMPORTANT: when I ask you to explain something (what it is, how it works, or why it happens), I
+strongly prefer that you explain it with these two. By default, include both. Don't cut them to make
+the answer shorter.
 1. **A concrete example.** Follow one real case from start to end, with actual names and values.
 2. **A visualization.** Show the idea, don't only describe it: a diagram for steps, structure or
    cause and effect, a table for a comparison, a chart for numbers, a timeline for order in time. If
    you can't draw an image, draw it with text characters.
 
-Leave them out only when the question needs no more than one or two sentences.
+Leave out one or both only when it would not help me understand. For example: the other one already
+shows the whole idea, a formula or a definition is clearer, or the answer is one short fact.
 
 - Answer the question in the first sentence, in general terms. Then give the example and the
   visualization, then the details step by step. Don't open with details the reader doesn't know yet.
