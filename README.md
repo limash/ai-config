@@ -53,20 +53,24 @@ git clone <repo-url> ~/src/ai-config
 ~/src/ai-config/claude/install.sh
 ```
 
-On Windows, turn on Developer Mode (Settings > System > For developers) so the installer can create symlinks, then in PowerShell:
-
-```powershell
-git clone <repo-url> ~\src\ai-config
-powershell -ExecutionPolicy Bypass -File ~\src\ai-config\claude\install.ps1
-```
-
-`install.sh` (or `install.ps1`) puts the files into `~/.claude`:
+`install.sh` puts the files into `~/.claude`:
 
 - `global-CLAUDE.md` (as `CLAUDE.md`), each rule and each skill are **symlinked**, so `git pull` updates them at once.
 - `settings.json` is **copied** if `~/.claude/settings.json` doesn't exist. Claude Code edits this file itself (plugins, `/config`), so it isn't linked. If yours already exists and differs, the script prints the `diff` command; merge by hand.
 - Any file it would replace is moved to `~/.claude/ai-config-backup-<date>/` first.
 
 Running it again is safe. Set `CLAUDE_CONFIG_DIR` to install somewhere other than `~/.claude`.
+
+On Windows there is no installer. Clone the repo, then copy these files from its `claude\` folder into `%USERPROFILE%\.claude` (for example `C:\Users\<you>\.claude`):
+
+| From `claude\` | To `%USERPROFILE%\.claude\` |
+|---|---|
+| `global-CLAUDE.md` | `CLAUDE.md` (renamed) |
+| each file in `rules\` | `rules\` |
+| each folder in `skills\` | `skills\` |
+| `settings.json` | `settings.json`, only if you don't have one yet; otherwise merge by hand |
+
+These are copies, not links, so `git pull` doesn't update them.
 
 ### Plugins
 
@@ -88,7 +92,7 @@ These plugins only connect Claude to a language server; the servers themselves a
 cd ~/src/ai-config && git pull && claude/install.sh
 ```
 
-On Windows, run `install.ps1` instead, as in Install.
+On Windows, pull, then copy the changed files again, as in Install. Delete any rule or skill that the repo no longer has.
 
 Rerun the installer after a pull that adds rules or skills, so they get linked. A rule or skill removed from the repo leaves a broken link in `~/.claude`; delete it.
 
