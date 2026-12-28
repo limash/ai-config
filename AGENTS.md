@@ -17,10 +17,10 @@ layout, where each agent gets the files, and the install steps.
 - Windows has no installer; `README.md` lists which files to copy where. Keep that list in step
   with `install.sh`.
 - Test the installer in a scratch home:
-  `env -u CLAUDE_CONFIG_DIR -u CODEX_HOME HOME="$(mktemp -d)" ./install.sh claude codex gemini`
-- `shared/global.md` is also pasted into claude.ai. Keep files, tools and code out of it; those go in
-  `shared/rules/coding.md`. Do not rename it to `AGENTS.md` or `CLAUDE.md`, or agents that work in
-  `shared/` load it as project instructions.
+  `env -u CLAUDE_CONFIG_DIR -u CODEX_HOME HOME="$(mktemp -d)" ./install.sh claude codex antigravity`
+- `shared/global.md` is also pasted into web chats (claude.ai, ChatGPT, Gemini). Keep files, tools
+  and code out of it; those go in `shared/rules/coding.md`. Do not rename it to `AGENTS.md` or
+  `CLAUDE.md`, or agents that work in `shared/` load it as project instructions.
 - Update the rules list in `README.md` when you add, remove or rescope a rule.
 - Before you edit, read `shared/global.md` (writing) and `shared/rules/coding.md` (privacy, code,
   git), unless they are already loaded. They apply to this repo too.

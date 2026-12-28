@@ -8,7 +8,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 stamp="$(date +%Y%m%d-%H%M%S)"
 
 usage() {
-    echo "usage: $0 claude|codex|gemini ..." >&2
+    echo "usage: $0 claude|codex|antigravity ..." >&2
     exit 1
 }
 
@@ -98,7 +98,7 @@ install_codex() {
     link_skills "$HOME/.agents"
 }
 
-install_gemini() {
+install_antigravity() {
     link shared/global.md "$HOME/.gemini" GEMINI.md
     link_rules "$HOME/.gemini/config"
     link_skills "$HOME/.agents"
@@ -107,7 +107,7 @@ install_gemini() {
 [ $# -gt 0 ] || usage
 for agent in "$@"; do
     case "$agent" in
-        claude | codex | gemini) ;;
+        claude | codex | antigravity) ;;
         *) usage ;;
     esac
 done

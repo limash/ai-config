@@ -4,12 +4,24 @@ Shared instructions, rules and skills for AI coding agents: Claude Code, Codex a
 
 | Path | What it is |
 |---|---|
-| `shared/global.md` | General instructions (how to think and write) loaded in every session; also used on [claude.ai](#claudeai) |
+| `shared/global.md` | General instructions (how to think and write) loaded in every session; also used in [web chats](#web-chats) |
 | `shared/rules/` | Topic rules: `coding.md` (files, code, git) and `context7.md` (library docs) load in every session, `julia.md` for `.jl` files, `python.md` for `.py` and `pyproject.toml` files |
 | `shared/skills/` | Skills an agent loads when a task matches, or you call as `/name` (`$name` in Codex) |
 | `claude/settings.json` | Claude Code only: model, effort, permission mode, plugins, reminder hook (repeats the main writing rules with each prompt) |
 | `codex/language-rules.md` | Codex only: tells it when to read `julia.md` and `python.md` |
 | `install.sh` | Installs the files above for the agents you name |
+
+## Web chats
+
+The general instructions also work in web chats such as claude.ai, ChatGPT and Gemini. Paste the contents of `shared/global.md` into the chat's setting for custom instructions, and paste them again after changing the file.
+
+| Web chat | Where to paste |
+|---|---|
+| claude.ai | Settings > Your Claude > Instructions |
+| [ChatGPT](https://help.openai.com/en/articles/8096356-chatgpt-custom-instructions) | Settings > Personalization > Custom instructions > ChatGPT |
+| [Gemini](https://support.google.com/gemini/answer/16598625) | Settings > Personal context > Your instructions for Gemini; not available for every account or country |
+
+ChatGPT limits the length: 1,500 characters on the Free and Go plans, 5,000 on the others. Check the file with `wc -m shared/global.md`, and shorten the pasted copy if it is over the limit.
 
 ## How each agent gets the files
 
@@ -81,7 +93,7 @@ The agents use these command-line tools in any project.
 ```sh
 git clone <repo-url> ~/src/ai-config
 cd ~/src/ai-config
-./install.sh claude codex   # name the agents you use: claude, codex, gemini
+./install.sh claude codex   # name the agents you use: claude, codex, antigravity
 ```
 
 - Links point into this repo, so `git pull` updates them at once.
@@ -131,7 +143,3 @@ Rerun the installer after each pull: it links new rules and skills, and rebuilds
 On Windows, pull, then copy the changed files again. Delete any rule or skill that the repo no longer has.
 
 To change a rule, edit it in `shared/`, rerun `./install.sh codex` if you use Codex, then commit.
-
-## claude.ai
-
-To use the general instructions in web chats, paste the contents of `shared/global.md` into Settings > Your Claude > Instructions on claude.ai. They apply to every conversation. Paste them again after changing the file.
