@@ -6,7 +6,7 @@ argument-hint: "[issue number or URL]"
 
 # Resolve Issue
 
-**Main rule:** do not create a branch, commit, push or open a pull request before the user approves it. This also applies in a background session, where Claude Code otherwise commits and pushes without asking.
+**Main rule:** do not create a branch, commit, push or open a pull request before the user approves it. This also applies in a background session, where an agent may otherwise commit and push without asking.
 
 ## Read the issue
 
@@ -30,7 +30,7 @@ argument-hint: "[issue number or URL]"
 
 ## Review
 
-Compare the change with each acceptance criterion. Then run the `code-review` skill once on the change, fix the real problems and rerun the tests.
+Compare the change with each acceptance criterion. Then review the change once, with the `code-review` skill if you have it, fix the real problems and rerun the tests.
 
 ## Ask for approval
 

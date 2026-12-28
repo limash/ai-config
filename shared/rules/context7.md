@@ -1,3 +1,10 @@
+---
+trigger: always_on
+description: "When and how to fetch library documentation with Context7"
+---
+
+# Context7
+
 Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service -- even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer -- your training data may not reflect recent changes. Prefer this over web search for library docs.
 
 Also check before writing install, setup or configuration steps into docs or READMEs, even when copying them from the user's existing config: a working config may use a form that is now out of date.

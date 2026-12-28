@@ -1,6 +1,6 @@
 ---
 name: draft-issue
-description: "Turns rough notes, a bug or an idea into a GitHub issue that a teammate or a Claude session can work on without more questions, and creates it after the user approves the text. Use when the user asks to draft, write, open or file an issue, or to split work into issues. Not for resolving an existing issue or only reading one."
+description: "Turns rough notes, a bug or an idea into a GitHub issue that a teammate or an AI agent can work on without more questions, and creates it after the user approves the text. Use when the user asks to draft, write, open or file an issue, or to split work into issues. Not for resolving an existing issue or only reading one."
 argument-hint: "[notes]"
 ---
 

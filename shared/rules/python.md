@@ -2,6 +2,9 @@
 paths:
   - "**/*.py"
   - "**/pyproject.toml"
+trigger: glob
+globs: "**/*.py, **/pyproject.toml"
+description: "Python style and conventions, and the use of uv"
 ---
 
 # Python

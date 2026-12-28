@@ -1,6 +1,6 @@
 ---
 name: julia-performance
-description: Julia performance guidance: type inference and stability, concretely typed struct fields and containers, function barriers, closures, allocations and memory layout, broadcasting, benchmarking and profiling, compile latency and package load time, micro-optimizations. Use when writing performance-critical Julia code or optimizing, profiling or benchmarking it, or investigating allocations, type instability, or slow compile and load times.
+description: "Julia performance guidance: type inference and stability, concretely typed struct fields and containers, function barriers, closures, allocations and memory layout, broadcasting, benchmarking and profiling, compile latency and package load time, micro-optimizations. Use when writing performance-critical Julia code or optimizing, profiling or benchmarking it, or investigating allocations, type instability, or slow compile and load times."
 ---
 
 # Julia Performance

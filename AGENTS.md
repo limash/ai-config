@@ -1,16 +1,26 @@
 # ai-config
 
-Claude Code configuration, installed into `~/.claude`. See `README.md` for the layout and install steps.
+Instructions, rules and skills shared by Claude Code, Codex and Antigravity. See `README.md` for the
+layout, where each agent gets the files, and the install steps.
 
-- Rules, skills and `claude/global-CLAUDE.md` are symlinked into `~/.claude`. An edit here changes
-  every Claude session on the machine at once. A new rule or skill needs a rerun of the installer.
+- Files in `shared/` are symlinked into the agents' global folders. An edit here changes every
+  session on the machine at once. A new rule or skill needs a rerun of the installer.
+- Codex gets a built copy of `shared/global.md`, `coding.md`, `context7.md` and
+  `codex/language-rules.md`. After you edit one of them, tell the user to run `./install.sh codex`.
+- Each rule needs a YAML header for two agents: `paths` for Claude Code (left out if the rule always
+  applies), and `trigger`, `globs` and `description` for Antigravity. Keep `paths` and `globs` equal.
+- A new rule that always applies must also be added to the list of joined files in `install.sh`. A new
+  rule for some file types must be added to `codex/language-rules.md`.
+- Keep the text in `shared/` neutral: no paths, tools or commands that only one agent has, unless the
+  text says what the others do.
 - `claude/settings.json` is only a template, copied once. Edits to it do not change the installed copy.
 - Windows has no installer; `README.md` lists which files to copy where. Keep that list in step
-  with `claude/install.sh`.
-- Test the installer in a scratch directory: `CLAUDE_CONFIG_DIR="$(mktemp -d)" claude/install.sh`
-- `claude/global-CLAUDE.md` is also pasted into claude.ai. Keep files, tools and code out of it;
-  those go in `claude/rules/coding.md`. Do not rename it to `CLAUDE.md`, or it loads as this
-  repo's own instructions.
+  with `install.sh`.
+- Test the installer in a scratch home:
+  `env -u CLAUDE_CONFIG_DIR -u CODEX_HOME HOME="$(mktemp -d)" ./install.sh claude codex gemini`
+- `shared/global.md` is also pasted into claude.ai. Keep files, tools and code out of it; those go in
+  `shared/rules/coding.md`. Do not rename it to `AGENTS.md` or `CLAUDE.md`, or agents that work in
+  `shared/` load it as project instructions.
 - Update the rules list in `README.md` when you add, remove or rescope a rule.
-- Before you edit, read `claude/global-CLAUDE.md` (writing) and `claude/rules/coding.md` (privacy,
-  code, git), unless they are already loaded. They apply to this repo too.
+- Before you edit, read `shared/global.md` (writing) and `shared/rules/coding.md` (privacy, code,
+  git), unless they are already loaded. They apply to this repo too.

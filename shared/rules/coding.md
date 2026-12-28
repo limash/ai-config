@@ -1,3 +1,10 @@
+---
+trigger: always_on
+description: "How to work with files, commands, code and git"
+---
+
+# Coding
+
 Applies to all work with files, commands and code, including docs.
 
 ## Paths and Privacy
@@ -66,4 +73,4 @@ When editing existing code:
 - Asking once and being told yes covers that one commit, not the next one.
 
 ## Python
-- Use uv for Python environments, packages and new projects, and follow `~/.claude/rules/python.md`.
+- Use uv for Python environments, packages and new projects, and follow the global Python rules (`python.md`).

@@ -1,6 +1,9 @@
 ---
 paths:
   - "**/*.jl"
+trigger: glob
+globs: "**/*.jl"
+description: "Julia style and conventions"
 ---
 
 # Julia
