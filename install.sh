@@ -52,6 +52,19 @@ link_skills() {
     done
 }
 
+# copy_once <path in this repo> <target folder>: copy a file, but never overwrite one
+copy_once() {
+    local src="$repo/$1" dst="$2/$(basename "$1")"
+    if [ ! -e "$dst" ]; then
+        mkdir -p "$2"
+        cp "$src" "$dst"
+        echo "copied    $dst"
+    elif ! cmp -s "$src" "$dst"; then
+        echo "$(basename "$dst") differs from the repo's copy; merge by hand:"
+        echo "  diff $dst $src"
+    fi
+}
+
 install_claude() {
     local target="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
     link shared/global.md "$target" CLAUDE.md
@@ -60,13 +73,7 @@ install_claude() {
 
     # settings.json is copied, not linked: Claude Code edits it itself, and
     # machine-specific settings belong only on that machine.
-    if [ ! -e "$target/settings.json" ]; then
-        cp "$repo/claude/settings.json" "$target/settings.json"
-        echo "copied    $target/settings.json"
-    elif ! cmp -s "$repo/claude/settings.json" "$target/settings.json"; then
-        echo "settings.json differs from the repo's copy; merge by hand:"
-        echo "  diff $target/settings.json $repo/claude/settings.json"
-    fi
+    copy_once claude/settings.json "$target"
 }
 
 # Codex reads one global file and can't import others, so the rules that must always
@@ -96,6 +103,9 @@ install_codex() {
     fi
     link_rules "$target"
     link_skills "$HOME/.agents"
+
+    # Copied, not linked: other tools may add their own hooks to this file.
+    copy_once codex/hooks.json "$target"
 }
 
 install_antigravity() {

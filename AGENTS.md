@@ -13,7 +13,8 @@ layout, where each agent gets the files, and the install steps.
   rule for some file types must be added to `codex/language-rules.md`.
 - Keep the text in `shared/` neutral: no paths, tools or commands that only one agent has, unless the
   text says what the others do.
-- `claude/settings.json` is only a template, copied once. Edits to it do not change the installed copy.
+- `claude/settings.json` and `codex/hooks.json` are only templates, copied once. Edits to them do not
+  change the installed copies. Keep the reminder text in both the same, except for the file name.
 - Windows has no installer; `README.md` lists which files to copy where. Keep that list in step
   with `install.sh`.
 - Test the installer in a scratch home:

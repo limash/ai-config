@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Follow the Think First and Writing rules in AGENTS.md. In the final answer: result first, explain new terms, cut what I do not need, report anything failed or not checked. Explanations need an example and a visualization.'"
+          }
+        ]
+      }
+    ]
+  }
+}

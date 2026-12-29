@@ -9,6 +9,7 @@ Shared instructions, rules and skills for AI coding agents: Claude Code, Codex a
 | `shared/skills/` | Skills an agent loads when a task matches, or you call as `/name` (`$name` in Codex) |
 | `claude/settings.json` | Claude Code only: model, permission mode, plugins, reminder hook (repeats the main rules with each prompt) |
 | `codex/language-rules.md` | Codex only: tells it when to read `julia.md` and `python.md` |
+| `codex/hooks.json` | Codex only: the same reminder hook as in Claude Code |
 | `install.sh` | Installs the files above for the agents you name |
 
 ## Web chats
@@ -98,6 +99,7 @@ cd ~/src/ai-config
 
 - Links point into this repo, so `git pull` updates them at once.
 - `claude/settings.json` is **copied** if `~/.claude/settings.json` doesn't exist. Claude Code edits this file itself (plugins, `/config`), so it isn't linked. If yours already exists and differs, the script prints the `diff` command; merge by hand.
+- `codex/hooks.json` is copied to `~/.codex/hooks.json` in the same way. Codex doesn't run a new or changed hook until you trust it: start Codex, enter `/hooks` and approve the reminder.
 - Any file it would replace is moved to `ai-config-backup-<date>/` in the agent's folder first.
 - Codex ignores `~/.codex/AGENTS.md` if `~/.codex/AGENTS.override.md` exists and isn't empty.
 
@@ -113,6 +115,7 @@ There is no installer for Windows. Clone the repo, then copy these files into yo
 | each file in `shared\rules\` | `.claude\rules\` | `.codex\rules\` | `.gemini\config\rules\` |
 | each folder in `shared\skills\` | `.claude\skills\` | `.agents\skills\` | `.agents\skills\` |
 | `claude\settings.json` | `.claude\settings.json`, only if you don't have one yet; otherwise merge by hand | | |
+| `codex\hooks.json` | | `.codex\hooks.json`, only if you don't have one yet; otherwise merge by hand | |
 
 For Codex, also create `.codex\AGENTS.md`. Paste into it, in this order, `shared\global.md`, `shared\rules\coding.md` and `codex\language-rules.md`, without the YAML headers.
 
