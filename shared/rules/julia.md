@@ -38,16 +38,16 @@ Not covered by the official style guide — this is ecosystem convention (Base, 
   src/
   ├─ MyPackage.jl        exports, shared abstract types, includes
   ├─ Units.jl            submodule with one file
-  └─ Coriolis/
-     ├─ Coriolis.jl      module Coriolis: exports, imports, abstract type, hooks, includes
-     ├─ f_plane.jl       one implementation: struct, constructor, methods
-     └─ beta_plane.jl
+  └─ Writers/
+     ├─ Writers.jl       module Writers: exports, imports, abstract type, hooks, includes
+     ├─ csv.jl           one implementation: struct, constructor, methods
+     └─ json.jl
   ```
 
 - The main file of a module shows its interface: exports, imports, abstract types, hooks, then the `include` list. Put implementations and helpers in the included files.
 - Only the main file of a module has `include`, `using` and `import` lines. Each file is included once.
 - Include files in dependency order: a file uses only modules and types from files above it. If two submodules need the same function or abstract type, define it in the parent module before the includes.
-- Name what you import from another submodule: `using ..Grids: AbstractGrid, Center`, not `using ..Grids`. The reader then sees where each name comes from.
+- Name what you import from another submodule: `using ..Writers: AbstractWriter, CSVWriter`, not `using ..Writers`. The reader then sees where each name comes from.
 
 ## Performance
 For performance work (optimizing, profiling, allocations, type instability, compile latency, load time), load the `julia-performance` skill.
@@ -115,9 +115,9 @@ Dispatch is the main way to choose between implementations, but it does not repl
 
 | Decided by | Use |
 |---|---|
-| The kind of thing: a grid, a solver, an output format | Dispatch on its type, not `if x isa SomeType` |
-| A value: `x > 0`, `step % 10 == 0` | `if` |
-| A name known only at run time: `"euler"` from a config file or the command line | One `if` or lookup table where the name enters the program. It creates the object; dispatch does the rest |
+| The kind of thing: a file format, a storage backend, a shape | Dispatch on its type, not `if x isa SomeType` |
+| A value: `x > 0`, `isempty(items)` | `if` |
+| A name known only at run time: `"csv"` from a config file or the command line | One `if` or lookup table where the name enters the program. It creates the object; dispatch does the rest |
 
 - Don't turn a runtime value into a type to dispatch on it, for example with `Val(name)`. It is usually slower and harder to read.
 - Define an abstract type when there are at least two implementations, or when users are expected to add their own. Until then, one concrete struct is enough.
@@ -129,23 +129,23 @@ A hook is a function that generic code calls on an abstract type, and that subty
 
 ```julia
 """
-    AbstractOutputWriter
+    AbstractWriter
 
-Supertype for what writes the results of a run.
+Supertype for what writes records to an output.
 
 # Methods a subtype provides
-- `write_output!(writer, model)`: write one record. Required.
-- `initialize!(writer, model)`: prepare before the first step. Optional, does nothing by default.
+- `write_record!(writer, record)`: write one record. Required.
+- `initialize!(writer)`: prepare before the first record. Optional, does nothing by default.
 """
-abstract type AbstractOutputWriter end
+abstract type AbstractWriter end
 
-function write_output! end
-initialize!(::AbstractOutputWriter, model) = nothing
+function write_record! end
+initialize!(::AbstractWriter) = nothing
 ```
 
 - Give a default only to an optional hook, where "do nothing" or a neutral value is correct for a subtype that does not define it.
-- A required hook gets a declaration without a method. A default such as `zero(grid)` hides a missing or misspelled method: the run continues with wrong results instead of a `MethodError`.
-- Type the default on the abstract type: `initialize!(::AbstractOutputWriter, model)`, not `initialize!(writer, model)`, which accepts any object.
+- A required hook gets a declaration without a method. A default such as `write_record!(::AbstractWriter, record) = nothing` hides a missing or misspelled method: the program continues and loses the data instead of throwing a `MethodError`.
+- Type the default on the abstract type: `initialize!(::AbstractWriter)`, not `initialize!(writer)`, which accepts any object.
 - If a part can be switched off, represent that with `nothing` and a `::Nothing` method, not with a flag.
 
 ### Holy Traits Pattern
