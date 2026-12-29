@@ -7,7 +7,7 @@ Shared instructions, rules and skills for AI coding agents: Claude Code, Codex a
 | `shared/global.md` | General instructions (how to think and write) loaded in every session; also used in [web chats](#web-chats) |
 | `shared/rules/` | Topic rules: `coding.md` (files, code, git) and `context7.md` (library docs) load in every session, `julia.md` for `.jl` files, `python.md` for `.py` and `pyproject.toml` files |
 | `shared/skills/` | Skills an agent loads when a task matches, or you call as `/name` (`$name` in Codex) |
-| `claude/settings.json` | Claude Code only: model, effort, permission mode, plugins, reminder hook (repeats the main writing rules with each prompt) |
+| `claude/settings.json` | Claude Code only: model, permission mode, plugins, reminder hook (repeats the main rules with each prompt) |
 | `codex/language-rules.md` | Codex only: tells it when to read `julia.md` and `python.md` |
 | `install.sh` | Installs the files above for the agents you name |
 
