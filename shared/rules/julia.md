@@ -15,12 +15,12 @@ Style rules below follow the official guide: https://docs.julialang.org/en/v1/ma
 - Follow Julia naming conventions: `snake_case` for functions/variables, `PascalCase` for types/modules/structs (`module SparseArrays`, `struct UnitRange`), `SCREAMING_SNAKE_CASE` for constants (`LOAD_PATH`, `VERSION`).
 - Prefer conciseness but avoid abbreviation: `indexin`, not `indxin`. Don't squash words together (`splitpath` is Base legacy — write `split_path` in new code).
 - If a function name needs multiple words, ask whether it's really two concepts that should be split.
-- A `_` prefix (or suffix) signals "internal, not for public use", but exports are the real boundary.
+- A `_` prefix (or suffix) signals "internal, not for public use", but the real boundary is `export` and `public` (see Module Boundaries).
 - Use `!` suffix for functions that mutate their arguments (e.g. `sort!`, `push!`); such functions typically also return the mutated argument. Exception: for IO and RNG functions, `!` marks a mutation *other than* the IO/RNG itself — `rand(x)` advances the RNG, `rand!(x)` also mutates `x`.
 - Write docstrings for anything a user calls. Reserve `#` and `#= =#` comments for notes aimed only at readers of the code.
 - Don't parenthesize conditions: `if a == b`, not `if (a == b)`.
 - Order arguments the way Base does: function, IO stream, mutated input, type, unmutated input, key, value, everything else, varargs, keyword args. (`convert` and `setindex!` are deliberate exceptions.)
-- Prefer `nothing` over `null`/`None`; use `missing` for statistical missingness.
+- Use `nothing` for "no value" and `missing` for a missing data point.
 
 ### File Names
 Not covered by the official style guide — this is ecosystem convention (Base, stdlib, and the General registry).
@@ -80,11 +80,11 @@ Applies to numeric code that must also work in `Float32`, for example on a GPU. 
 - Prefer `===` for identity comparison, `==` for value equality.
 - Use `isnothing()` / `ismissing()` rather than `== nothing` or `== missing`.
 - Broadcasting with `.` is explicit and intentional — don't add dots unless you mean element-wise.
-- Remember Julia is 1-indexed and ranges are inclusive on both ends.
+- Loop over indices with `eachindex(x)` or `axes(x, d)`, not `1:length(x)`, which fails for arrays that do not start at 1.
+- Throw a specific exception with a message that names the bad value: `ArgumentError` for an invalid argument, `DimensionMismatch` for sizes that do not fit together. Don't use `error("...")` where a specific type exists, or `@assert` to check user input.
 
 ## Idioms
 - Write functions, not scripts. Move top-level steps into functions as soon as possible — more reusable, more testable, and much faster (top-level code isn't optimized the same way). Functions take arguments; they don't read globals (constants like `pi` aside).
-- Use multiple dispatch as the primary design pattern — avoid OOP-style method dispatch workarounds.
 - Julia has no implementation inheritance: compose structs and delegate explicitly. Give each struct one focused responsibility.
 - Use `do` blocks for resource management (e.g. `open(...) do f`).
 - Don't overuse try-catch — better to avoid errors than to catch them.
@@ -98,11 +98,31 @@ Applies to numeric code that must also work in `Float32`, for example on a GPU. 
 - If `julia` is not installed, stop and ask the user to install it with juliaup (https://julialang.org/install/).
 - Use `Pkg.add` / `Project.toml` for dependencies — never manually install to the global environment.
 - Activate the project environment (`Pkg.activate(".")`) before running scripts.
+- Give each dependency and `julia` itself a version limit in the `[compat]` section of `Project.toml`. `DataFrames = "1.6"` allows 1.6 and later 1.x versions, not 2.0.
+
+## Testing
+- Run the tests of a package from its root: `julia --project=. -e 'using Pkg; Pkg.test()'`.
+- Group tests by behavior in named `@testset` blocks.
+- Test results against known answers: an analytic solution, a conserved quantity, or a small case worked out by hand.
+- Compare floating-point results with `≈` and an explicit `atol` or `rtol`. A comparison with zero needs `atol`: the default tolerance is relative, so `1e-20 ≈ 0` is false.
+- Test the errors too: `@test_throws DimensionMismatch f(a, b)`.
+- For an abstract type with hooks, write one test function that checks the required hooks, and call it for every subtype.
 
 ## Design Principles
 
-### Abstract Types + Multiple Dispatch
-Always define abstract types to represent concepts, and concrete structs for implementations. Never dispatch on concrete types when an abstract type works.
+### Multiple Dispatch
+Dispatch is the main way to choose between implementations, but it does not replace every `if`. What decides the behavior?
+
+| Decided by | Use |
+|---|---|
+| The kind of thing: a grid, a solver, an output format | Dispatch on its type, not `if x isa SomeType` |
+| A value: `x > 0`, `step % 10 == 0` | `if` |
+| A name known only at run time: `"euler"` from a config file or the command line | One `if` or lookup table where the name enters the program. It creates the object; dispatch does the rest |
+
+- Don't turn a runtime value into a type to dispatch on it, for example with `Val(name)`. It is usually slower and harder to read.
+- Define an abstract type when there are at least two implementations, or when users are expected to add their own. Until then, one concrete struct is enough.
+- When an abstract type exists, write shared methods on it, and methods on a concrete type only for what differs.
+- If a config file chooses the implementations for the whole program, load the `julia-config-as-program` skill.
 
 ### Hooks and Defaults
 A hook is a function that generic code calls on an abstract type, and that subtypes add methods to. Define the hooks beside the abstract type, and list them in its docstring as required or optional.
@@ -152,23 +172,17 @@ Structs are plain data containers. Logic lives in methods defined outside the st
 Prefer `map`, `filter`, `reduce`, and `|>` for data transformations. Keep functions pure (no side effects) where possible. Side effects (I/O, mutation, logging) belong at the outermost layer.
 
 ### Extend, Don't Modify
-- New data type → define a new struct subtyping the relevant abstract type, add methods. Touch no existing code.
-- New behavior on existing types → add new methods. Touch no existing code.
-- New capability → define a new trait. Touch no existing code.
-
-If you find yourself adding `if isa(x, SomeType)` inside an existing function, use dispatch instead. Many small definitions also let the compiler call or inline the applicable one directly — though don't refactor for that reason alone, since it's quite good at eliminating dead branches.
+Where the design already has an extension point (an abstract type, a hook or a trait), add a feature through a new type or method, not by editing existing method bodies.
 
 ### Module Boundaries and Encapsulation
-- Use `export` to define the public API explicitly; internal details stay unexported.
+- Mark the public API explicitly: `export` for names that users call directly, `public` (Julia 1.11 and later) for names that they call as `MyPackage.name`. Everything else is internal.
 - Extend a foreign function on *your own* types by qualifying the name: `Base.show(io::IO, x::MyType)`.
-- Never use `using ModuleX: internalsymbol` to reach into unexported internals.
+- Never reach into another package's internals, neither with `using ModuleX: internal_name` nor with `ModuleX.internal_name`.
 
 ### Checklist
 Before submitting Julia code, verify:
 - [ ] Struct fields are concrete or parameterized, never abstract
 - [ ] Functions and local variables are type-stable, and hot loops sit in their own functions, not downstream of type-uncertain setup
-- [ ] Dispatch is used instead of `if/elseif` type checks; new features don't modify existing method bodies
-- [ ] Required hooks have no default method; optional hooks have one on the abstract type
-- [ ] No methods defined on types you don't own (no type piracy)
-- [ ] Signatures accept the least specific type that works, without unnecessary `where {T}`
-- [ ] No field access across module boundaries
+- [ ] Required hooks have no default method
+- [ ] No hidden `Float64` in code that must also work in `Float32`
+- [ ] Tests pass, and new behavior has a test
