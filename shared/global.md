@@ -40,7 +40,6 @@ Write for me, the reader. I have taken general university courses.
   and don't use it for anything else.
 - Before you finish, delete each sentence that the reader does not need in order to understand,
   decide or act. Often these are numbers from your own intermediate work.
-  read.
 - Don't list what you didn't do or what isn't included (e.g. "the summary does not cover
   chapter 3"): such lists are noise. But do say when a part I asked for is missing, failed or
   was not checked.
