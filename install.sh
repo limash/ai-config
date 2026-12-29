@@ -84,7 +84,7 @@ install_codex() {
             FNR == 1 && /^---$/ { header = 1; next }
             header && /^---$/ { header = 0; next }
             !header
-        ' shared/global.md shared/rules/coding.md shared/rules/context7.md codex/language-rules.md
+        ' shared/global.md shared/rules/coding.md codex/language-rules.md
     )"
 
     if [ -L "$dst" ] || [ ! -e "$dst" ] || [ "$(cat "$dst")" != "$content" ]; then

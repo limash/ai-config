@@ -53,6 +53,11 @@ When editing existing code:
 - Remove imports/variables/functions that YOUR changes made unused.
 - If you notice unrelated dead code, mention it — don't delete it unless asked.
 
+## Setup Steps in Docs
+- Before writing install, setup or configuration steps into docs, check them against current
+  documentation (Context7 if available, otherwise the official docs), even when copying them from a
+  working config.
+
 ## Comments and Docstrings
 - Never write a comment that repeats the code. A comment saying a run ends on 16 January, beside
   `run_stop_date = DateTime(2026, 1, 16)`, adds nothing. A comment says what the code can't: why a

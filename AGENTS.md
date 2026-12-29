@@ -5,7 +5,7 @@ layout, where each agent gets the files, and the install steps.
 
 - Files in `shared/` are symlinked into the agents' global folders. An edit here changes every
   session on the machine at once. A new rule or skill needs a rerun of the installer.
-- Codex gets a built copy of `shared/global.md`, `coding.md`, `context7.md` and
+- Codex gets a built copy of `shared/global.md`, `coding.md` and
   `codex/language-rules.md`. After you edit one of them, tell the user to run `./install.sh codex`.
 - Each rule needs a YAML header for two agents: `paths` for Claude Code (left out if the rule always
   applies), and `trigger`, `globs` and `description` for Antigravity. Keep `paths` and `globs` equal.

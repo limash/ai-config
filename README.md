@@ -5,7 +5,7 @@ Shared instructions, rules and skills for AI coding agents: Claude Code, Codex a
 | Path | What it is |
 |---|---|
 | `shared/global.md` | General instructions (how to think and write) loaded in every session; also used in [web chats](#web-chats) |
-| `shared/rules/` | Topic rules: `coding.md` (files, code, git) and `context7.md` (library docs) load in every session, `julia.md` for `.jl` files, `python.md` for `.py` and `pyproject.toml` files |
+| `shared/rules/` | Topic rules: `coding.md` (files, code, git) loads in every session, `julia.md` for `.jl` files, `python.md` for `.py` and `pyproject.toml` files |
 | `shared/skills/` | Skills an agent loads when a task matches, or you call as `/name` (`$name` in Codex) |
 | `claude/settings.json` | Claude Code only: model, permission mode, plugins, reminder hook (repeats the main rules with each prompt) |
 | `codex/language-rules.md` | Codex only: tells it when to read `julia.md` and `python.md` |
@@ -28,7 +28,7 @@ ChatGPT limits the length: 1,500 characters on the Free and Go plans, 5,000 on t
 | | Claude Code | Codex | Antigravity |
 |---|---|---|---|
 | `global.md` | link `~/.claude/CLAUDE.md` | built into `~/.codex/AGENTS.md` | link `~/.gemini/GEMINI.md` |
-| `coding.md`, `context7.md` | links in `~/.claude/rules/` | built into `~/.codex/AGENTS.md` | links in `~/.gemini/config/rules/` |
+| `coding.md` | link in `~/.claude/rules/` | built into `~/.codex/AGENTS.md` | link in `~/.gemini/config/rules/` |
 | `julia.md`, `python.md` | links in `~/.claude/rules/` | links in `~/.codex/rules/`, named in `AGENTS.md` | links in `~/.gemini/config/rules/` |
 | skills | links in `~/.claude/skills/` | links in `~/.agents/skills/` | links in `~/.agents/skills/` |
 
@@ -114,7 +114,7 @@ There is no installer for Windows. Clone the repo, then copy these files into yo
 | each folder in `shared\skills\` | `.claude\skills\` | `.agents\skills\` | `.agents\skills\` |
 | `claude\settings.json` | `.claude\settings.json`, only if you don't have one yet; otherwise merge by hand | | |
 
-For Codex, also create `.codex\AGENTS.md`. Paste into it, in this order, `shared\global.md`, `shared\rules\coding.md`, `shared\rules\context7.md` and `codex\language-rules.md`, without the YAML headers.
+For Codex, also create `.codex\AGENTS.md`. Paste into it, in this order, `shared\global.md`, `shared\rules\coding.md` and `codex\language-rules.md`, without the YAML headers.
 
 These are copies, not links, so `git pull` doesn't update them.
 
